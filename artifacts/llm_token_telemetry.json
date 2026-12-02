@@ -1,0 +1,94 @@
+{
+  "architecture_note": "Real-time 10 Hz DECF perception loop uses 0 LLM tokens/frame. EpistemicNarrator executes strictly on-demand for incident summaries.",
+  "live_api_key_configured": false,
+  "execution_mode": "deterministic_fallback",
+  "scenarios": [
+    {
+      "scenario_label": "S1_FULL_SENSORS_NOMINAL",
+      "headline": "Nominal Autonomous Operation: SAFE_CLEAR (Integrity 100.0%)",
+      "epistemic_summary": "Scene classified as SAFE_CLEAR with Mondrian conformal prediction set [SAFE_CLEAR] (size=1). Combined vacuity is 0.000 (conflict=0.001) at 100.0% epistemic integrity, routing to AUTONOMOUS.",
+      "observed_facts": [
+        "vision: OBSERVED (w=1.00, u=0.12, fault=NONE).",
+        "audio: OBSERVED (w=1.00, u=0.13, fault=NONE).",
+        "vibration_imu: OBSERVED (w=1.00, u=0.12, fault=NONE).",
+        "proximity_env: OBSERVED (w=1.00, u=0.17, fault=NONE)."
+      ],
+      "inferred_estimates": [
+        "All 4 physical channels are directly observed; zero AI imputation active."
+      ],
+      "recommended_action": "Maintain autonomous perception loop; no sensor intervention required.",
+      "active_gate": "AUTONOMOUS",
+      "dominant_uncertainty_source": "Nominal aleatoric spread (combined vacuity=0.000)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 367,
+        "output_tokens": 189,
+        "total_tokens": 556,
+        "latency_ms": 0.106,
+        "timestamp_ms": 3500
+      }
+    },
+    {
+      "scenario_label": "S2_CAMERA_OCCLUDED_AUDIO_NOISY",
+      "headline": "Advisory Inference Active: OBSTACLE_IMPACT_RISK (2/4 compensated, Conformal Set=1)",
+      "epistemic_summary": "Scene classified as OBSTACLE_IMPACT_RISK with Mondrian conformal prediction set [OBSTACLE_IMPACT_RISK] (size=1). Combined vacuity is 0.056 (conflict=0.006) at 50.0% epistemic integrity, routing to INFERRED_ADVISORY.",
+      "observed_facts": [
+        "vibration_imu: OBSERVED (w=1.00, u=0.36, fault=NONE).",
+        "proximity_env: OBSERVED (w=1.00, u=0.39, fault=NONE)."
+      ],
+      "inferred_estimates": [
+        "vision: AI_INFERRED due to HARD_DROPOUT (w=0.00, u=1.00) reconstructed from [vibration_imu, proximity_env].",
+        "audio: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [vibration_imu, proximity_env]."
+      ],
+      "recommended_action": "Operate under advisory caution; monitor AI-reconstructed streams and allow recalibration handshake to complete before resuming full autonomy.",
+      "active_gate": "INFERRED_ADVISORY",
+      "dominant_uncertainty_source": "audio (SNR_DEGRADED, u=1.00); vision (HARD_DROPOUT, u=1.00)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 397,
+        "output_tokens": 233,
+        "total_tokens": 630,
+        "latency_ms": 0.101,
+        "timestamp_ms": 4000
+      }
+    },
+    {
+      "scenario_label": "S3_POST_OUTAGE_DRIFT_RECOVERY",
+      "headline": "Advisory Inference Active: CROWD_CONGESTION (1/4 compensated, Conformal Set=1)",
+      "epistemic_summary": "Scene classified as CROWD_CONGESTION with Mondrian conformal prediction set [CROWD_CONGESTION] (size=1). Combined vacuity is 0.002 (conflict=0.000) at 75.0% epistemic integrity, routing to INFERRED_ADVISORY.",
+      "observed_facts": [
+        "audio: OBSERVED (w=1.00, u=0.16, fault=NONE).",
+        "vibration_imu: OBSERVED (w=1.00, u=0.17, fault=NONE).",
+        "proximity_env: OBSERVED (w=1.00, u=0.17, fault=NONE)."
+      ],
+      "inferred_estimates": [
+        "vision: AI_INFERRED in BIAS_AUDIT (50%, bias_norm=4.60) backed by ['audio', 'vibration_imu', 'proximity_env']."
+      ],
+      "recommended_action": "Operate under advisory caution; monitor AI-reconstructed streams and allow recalibration handshake to complete before resuming full autonomy.",
+      "active_gate": "INFERRED_ADVISORY",
+      "dominant_uncertainty_source": "vision (BIAS_DRIFT, u=1.00)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 389,
+        "output_tokens": 214,
+        "total_tokens": 603,
+        "latency_ms": 0.091,
+        "timestamp_ms": 4100
+      }
+    }
+  ],
+  "aggregate_telemetry": {
+    "total_scenarios": 3,
+    "mean_prompt_tokens": 384.33,
+    "mean_output_tokens": 212.0,
+    "mean_total_tokens": 596.33,
+    "mean_latency_ms": 0.099,
+    "realtime_perception_tokens_per_frame": 0
+  }
+}

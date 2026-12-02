@@ -1,0 +1,429 @@
+{
+  "physics_hash": "fa46d4f6d43ab2e1775d7335b3920eb5a7fecc8b3b027444caf5169fd135caa1",
+  "training_telemetry": {
+    "training_time_sec": 51.06,
+    "epochs": 45,
+    "param_count": 179081,
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 3050 4GB Laptop GPU",
+    "pytorch_version": "2.14.0+cu130",
+    "peak_memory_mb": 45.83,
+    "best_val_loss": -0.06368,
+    "final_val_acc_full": 0.9675,
+    "final_val_acc_part": 0.9525
+  },
+  "ablation": {
+    "per_subset": {
+      "1111": {
+        "mask": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "active_sensors": 4,
+        "decf_accuracy": 0.95,
+        "naive_accuracy": 0.9693,
+        "decf_coverage": 0.95,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.95,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.003,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 0.2339,
+          "vibration_imu": 0.27443,
+          "proximity_env": 0.23259
+        }
+      },
+      "1110": {
+        "mask": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "active_sensors": 3,
+        "decf_accuracy": 0.9473,
+        "naive_accuracy": 0.914,
+        "decf_coverage": 0.9473,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9473,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.008,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 0.2339,
+          "vibration_imu": 0.27443,
+          "proximity_env": 1.0
+        }
+      },
+      "1101": {
+        "mask": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "active_sensors": 3,
+        "decf_accuracy": 0.9487,
+        "naive_accuracy": 0.7767,
+        "decf_coverage": 0.9487,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9487,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.007,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 0.2339,
+          "vibration_imu": 1.0,
+          "proximity_env": 0.23259
+        }
+      },
+      "1011": {
+        "mask": [
+          1,
+          0,
+          1,
+          1
+        ],
+        "active_sensors": 3,
+        "decf_accuracy": 0.9453,
+        "naive_accuracy": 0.64,
+        "decf_coverage": 0.9453,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9453,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0088,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 1.0,
+          "vibration_imu": 0.27443,
+          "proximity_env": 0.23259
+        }
+      },
+      "0111": {
+        "mask": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "active_sensors": 3,
+        "decf_accuracy": 0.9393,
+        "naive_accuracy": 0.7327,
+        "decf_coverage": 0.9393,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9393,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0122,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 0.2339,
+          "vibration_imu": 0.27443,
+          "proximity_env": 0.23259
+        }
+      },
+      "1100": {
+        "mask": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.942,
+        "naive_accuracy": 0.6993,
+        "decf_coverage": 0.942,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.942,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0227,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 0.2339,
+          "vibration_imu": 1.0,
+          "proximity_env": 1.0
+        }
+      },
+      "1010": {
+        "mask": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.9427,
+        "naive_accuracy": 0.542,
+        "decf_coverage": 0.9427,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9427,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0283,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 1.0,
+          "vibration_imu": 0.27443,
+          "proximity_env": 1.0
+        }
+      },
+      "1001": {
+        "mask": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.9393,
+        "naive_accuracy": 0.624,
+        "decf_coverage": 0.9393,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9393,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0244,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 1.0,
+          "vibration_imu": 1.0,
+          "proximity_env": 0.23259
+        }
+      },
+      "0110": {
+        "mask": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.926,
+        "naive_accuracy": 0.5927,
+        "decf_coverage": 0.926,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.926,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0403,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 0.2339,
+          "vibration_imu": 0.27443,
+          "proximity_env": 1.0
+        }
+      },
+      "0101": {
+        "mask": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.9247,
+        "naive_accuracy": 0.5187,
+        "decf_coverage": 0.9247,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9247,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0348,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 0.2339,
+          "vibration_imu": 1.0,
+          "proximity_env": 0.23259
+        }
+      },
+      "0011": {
+        "mask": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "active_sensors": 2,
+        "decf_accuracy": 0.924,
+        "naive_accuracy": 0.4933,
+        "decf_coverage": 0.924,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.924,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.0408,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 1.0,
+          "vibration_imu": 0.27443,
+          "proximity_env": 0.23259
+        }
+      },
+      "1000": {
+        "mask": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "active_sensors": 1,
+        "decf_accuracy": 0.9307,
+        "naive_accuracy": 0.508,
+        "decf_coverage": 0.9307,
+        "decf_avg_set_size": 1.0,
+        "marginal_cp_coverage": 0.9307,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.1068,
+        "per_modality_vacuity": {
+          "vision": 0.17511,
+          "audio": 1.0,
+          "vibration_imu": 1.0,
+          "proximity_env": 1.0
+        }
+      },
+      "0100": {
+        "mask": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "active_sensors": 1,
+        "decf_accuracy": 0.8587,
+        "naive_accuracy": 0.2667,
+        "decf_coverage": 0.886,
+        "decf_avg_set_size": 1.0547,
+        "marginal_cp_coverage": 0.8587,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.1454,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 0.2339,
+          "vibration_imu": 1.0,
+          "proximity_env": 1.0
+        }
+      },
+      "0010": {
+        "mask": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "active_sensors": 1,
+        "decf_accuracy": 0.8347,
+        "naive_accuracy": 0.3113,
+        "decf_coverage": 0.9,
+        "decf_avg_set_size": 1.2133,
+        "marginal_cp_coverage": 0.8347,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.1733,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 1.0,
+          "vibration_imu": 0.27443,
+          "proximity_env": 1.0
+        }
+      },
+      "0001": {
+        "mask": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "active_sensors": 1,
+        "decf_accuracy": 0.8827,
+        "naive_accuracy": 0.4513,
+        "decf_coverage": 0.89,
+        "decf_avg_set_size": 1.0167,
+        "marginal_cp_coverage": 0.8827,
+        "marginal_cp_avg_set_size": 1.0,
+        "mean_vacuity": 0.1444,
+        "per_modality_vacuity": {
+          "vision": 1.0,
+          "audio": 1.0,
+          "vibration_imu": 1.0,
+          "proximity_env": 0.23259
+        }
+      }
+    },
+    "summary": {
+      "marginal_15subset_coverage": 0.9291,
+      "min_subset_coverage": 0.886,
+      "decf_full_coverage": 0.95,
+      "decf_partial_coverage": 0.9276,
+      "decf_full_vs_partial_gap": 0.0224,
+      "marginal_cp_full_coverage": 0.95,
+      "marginal_cp_partial_coverage": 0.9204,
+      "marginal_cp_full_vs_partial_gap": 0.0296,
+      "conformal_gap_reduction_factor": 1.32,
+      "decf_full_accuracy": 0.95,
+      "decf_mean_partial_accuracy": 0.9204,
+      "naive_full_accuracy": 0.9693,
+      "naive_mean_partial_accuracy": 0.5765,
+      "partial_accuracy_gain_pp": 34.4,
+      "vacuity_by_sensor_count": {
+        "4": 0.003,
+        "3": 0.009,
+        "2": 0.03188,
+        "1": 0.14247
+      },
+      "missing_modality_vacuity_max_error": 0.0
+    },
+    "reconstruction": {
+      "per_modality": {
+        "vision": {
+          "decf_rmse": 0.3546,
+          "zero_impute_rmse": 1.0106,
+          "rmse_reduction_pct": 64.91,
+          "interval_90_coverage": 0.8963,
+          "error_sigma_pearson_r": 0.4878
+        },
+        "audio": {
+          "decf_rmse": 0.299,
+          "zero_impute_rmse": 0.9956,
+          "rmse_reduction_pct": 69.97,
+          "interval_90_coverage": 0.9033,
+          "error_sigma_pearson_r": 0.2281
+        },
+        "vibration_imu": {
+          "decf_rmse": 0.2521,
+          "zero_impute_rmse": 1.0076,
+          "rmse_reduction_pct": 74.98,
+          "interval_90_coverage": 0.8822,
+          "error_sigma_pearson_r": 0.1904
+        },
+        "proximity_env": {
+          "decf_rmse": 0.3507,
+          "zero_impute_rmse": 1.0153,
+          "rmse_reduction_pct": 65.46,
+          "interval_90_coverage": 0.88,
+          "error_sigma_pearson_r": 0.376
+        }
+      },
+      "mean_decf_rmse": 0.3141,
+      "mean_zero_impute_rmse": 1.0073,
+      "overall_rmse_reduction_pct": 68.82,
+      "overall_interval_90_coverage": 0.8905,
+      "overall_error_sigma_pearson_r": 0.3922
+    }
+  },
+  "recalibration": {
+    "stage_sequence": [
+      "NONE",
+      "QUARANTINE",
+      "BIAS_AUDIT",
+      "TRUST_RAMP",
+      "NONE"
+    ],
+    "naive_post_recovery_rmse": 1.7203,
+    "decf_post_recovery_rmse": 0.2962,
+    "post_recovery_bias_reduction_pct": 82.78,
+    "naive_max_reentry_jump": 5.6786,
+    "decf_max_reentry_jump": 0.9616,
+    "step_jump_reduction_pct": 83.07
+  },
+  "latency": {
+    "p50_latency_ms": 2.764,
+    "p95_latency_ms": 3.013,
+    "mean_latency_ms": 2.862
+  }
+}

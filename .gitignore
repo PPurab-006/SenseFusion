@@ -1,0 +1,26 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Frontend dependencies & build caches
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# Environment & OS files
+.env
+.env.local
+.DS_Store
+*.log
+
+# Keep trained artifacts & submission exports tracked
+!artifacts/
+!artifacts/*.json
+!artifacts/*.md
+!artifacts/*.svg
+!artifacts/decf_model.pt

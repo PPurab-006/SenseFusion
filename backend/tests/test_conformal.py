@@ -1,0 +1,76 @@
+"""Unit tests for MondrianConformalCalibrator and MarginalSplitConformalBaseline."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from backend.core.config import MODALITIES
+from backend.core.conformal import (
+    MarginalSplitConformalBaseline,
+    MondrianConformalCalibrator,
+    all_nonempty_masks,
+    load_conformal_artifacts,
+    save_conformal_artifacts,
+)
+from backend.core.contracts import SensorStatus
+from backend.core.decf_model import DECFNetwork
+
+
+def test_all_15_masks_enumerated_and_calibrated(tmp_path: Path) -> None:
+    masks = all_nonempty_masks(4)
+    assert len(masks) == 15
+    assert (1, 1, 1, 1) in masks
+    assert (0, 0, 0, 0) not in masks
+
+    torch.manual_seed(0)
+    model = DECFNetwork().eval()
+    rng = np.random.default_rng(0)
+    x_cal = rng.normal(size=(120, 4, 6)).astype(np.float32)
+    y_cal = rng.integers(0, 5, size=120)
+
+    mondrian = MondrianConformalCalibrator(alpha=0.10, lam=0.25).fit(
+        model, x_cal, y_cal, batch_size=32
+    )
+    marginal = MarginalSplitConformalBaseline(alpha=0.10).fit(
+        model, x_cal, y_cal, batch_size=32
+    )
+    assert len(mondrian.quantiles) == 15
+
+    save_path = tmp_path / "conformal_quantiles.json"
+    save_conformal_artifacts(mondrian, marginal, save_path)
+    m_loaded, b_loaded = load_conformal_artifacts(save_path)
+    assert m_loaded.quantiles == mondrian.quantiles
+    assert b_loaded is not None and np.isclose(b_loaded.q_global, marginal.q_global)
+
+
+def test_conformal_prediction_set_nonempty_and_degraded_guard() -> None:
+    mondrian = MondrianConformalCalibrator(alpha=0.10, lam=0.25)
+    mondrian.quantiles = {
+        "1111": 0.15,
+        "0111": 0.45,
+        "1110": 0.30,
+    }
+    mondrian.is_fitted = True
+
+    probs = np.array([0.80, 0.10, 0.05, 0.03, 0.02])
+    cset_clean = mondrian.predict_set(probs, vacuity=0.05, mask=[1, 1, 1, 1])
+    assert len(cset_clean) >= 1
+
+    # All missing -> full set
+    assert mondrian.predict_set(probs, vacuity=1.0, mask=[0, 0, 0, 0]) == [0, 1, 2, 3, 4]
+
+    # Degraded vision conservatively raises effective quantile toward 0111
+    q_clean = mondrian.effective_quantile([1, 1, 1, 1])
+    q_deg = mondrian.effective_quantile(
+        [1, 1, 1, 1],
+        weights={m: (0.40 if m == "vision" else 1.0) for m in MODALITIES},
+        statuses={m: (SensorStatus.DEGRADED if m == "vision" else SensorStatus.OBSERVED) for m in MODALITIES},
+    )
+    assert q_deg > q_clean
+
+    # Extreme OOD falls back to singleton argmax
+    cset_ood = mondrian.predict_set(np.array([0.30, 0.25, 0.20, 0.15, 0.10]), vacuity=0.95, mask=[1, 1, 1, 1])
+    assert cset_ood == [0]
