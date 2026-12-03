@@ -118,8 +118,10 @@ export function EpistemicWaveformSvg({
     }
     segs.push({ origin: curOrigin, points: curPts });
 
-    const oraclePts = pts.filter((p) => p.oracleVal !== null);
-    const hasOracle = oraclePeek && oraclePts.length > 0;
+    const oracleNonObsPts = pts.filter(
+      (p) => p.origin !== "OBSERVED" && p.oracleVal !== null
+    );
+    const hasOracle = oraclePeek && oracleNonObsPts.length > 0;
 
     return {
       segments: segs,
@@ -148,12 +150,25 @@ export function EpistemicWaveformSvg({
     return v.toFixed(2);
   };
 
-  const oraclePolyline = useMemo(() => {
-    if (!hasOracleOverlay) return "";
-    return plotPoints
-      .filter((p) => p.oracleVal !== null)
-      .map((p) => `${toX(p.idx).toFixed(1)},${toY(p.oracleVal as number).toFixed(1)}`)
-      .join(" ");
+  const oracleRuns = useMemo(() => {
+    if (!hasOracleOverlay) return [] as Array<{ key: string; points: Array<{ x: number; y: number }> }>;
+    const runs: Array<{ key: string; points: Array<{ x: number; y: number }> }> = [];
+    let current: Array<{ x: number; y: number }> = [];
+    let startIdx = 0;
+
+    for (const p of plotPoints) {
+      if (p.origin !== "OBSERVED" && p.oracleVal !== null) {
+        if (current.length === 0) startIdx = p.idx;
+        current.push({ x: toX(p.idx), y: toY(p.oracleVal) });
+      } else if (current.length > 0) {
+        runs.push({ key: `oracle-${startIdx}`, points: current });
+        current = [];
+      }
+    }
+    if (current.length > 0) {
+      runs.push({ key: `oracle-${startIdx}`, points: current });
+    }
+    return runs;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOracleOverlay, plotPoints, yMin, yMax]);
 
@@ -338,17 +353,32 @@ export function EpistemicWaveformSvg({
           );
         })}
 
-        {/* Oracle Ground Truth White Ghost Trace */}
-        {oraclePath && oraclePolyline && (
-          <polyline
-            fill="none"
-            stroke="#FAFAFA"
-            strokeWidth="1.35"
-            strokeOpacity="0.88"
-            strokeLinejoin="round"
-            points={oraclePolyline}
-          />
-        )}
+        {/* Oracle Ground Truth White Ghost Trace (inferred & recalibrating segments only) */}
+        {oraclePath &&
+          oracleRuns.map((run) =>
+            run.points.length > 1 ? (
+              <polyline
+                key={run.key}
+                fill="none"
+                stroke="#FAFAFA"
+                strokeWidth="1.45"
+                strokeOpacity="0.90"
+                strokeLinejoin="round"
+                points={run.points
+                  .map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+                  .join(" ")}
+              />
+            ) : (
+              <circle
+                key={run.key}
+                cx={run.points[0].x}
+                cy={run.points[0].y}
+                r="2"
+                fill="#FAFAFA"
+                fillOpacity="0.90"
+              />
+            )
+          )}
 
         {/* Waiting placeholder if empty */}
         {plotPoints.length === 0 && (

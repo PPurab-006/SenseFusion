@@ -14,6 +14,7 @@ interface ModalityCardProps {
   latest: DECFInferenceResult | null;
   frames: DECFInferenceResult[];
   oraclePeek: boolean;
+  isLiveEdge?: boolean;
 }
 
 const STATUS_BADGE_MAP = {
@@ -34,6 +35,7 @@ export function ModalityCard({
   latest,
   frames,
   oraclePeek,
+  isLiveEdge = false,
 }: ModalityCardProps) {
   const meta = MODALITY_META[modality];
   const featureNames = MODALITY_FEATURES[modality];
@@ -91,6 +93,12 @@ export function ModalityCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {isLiveEdge &&
+            (modality === "vibration_imu" || modality === "proximity_env") && (
+              <span className="rounded border border-zinc-700/80 bg-[#18181B] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
+                SYNTHETIC COMPANION
+              </span>
+            )}
           {fault !== "NONE" && (
             <span className="font-mono-tabular rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
               {fault}
@@ -109,13 +117,7 @@ export function ModalityCard({
             </span>
           )}
           {origin === "AI_INFERRED" && (
-            <span
-              className="rounded border border-amber-500/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(45deg, rgba(245,158,11,0.18), rgba(245,158,11,0.18) 4px, rgba(245,158,11,0.05) 4px, rgba(245,158,11,0.05) 8px)",
-              }}
-            >
+            <span className="rounded border border-amber-500/50 bg-[#18181B] px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
               AI-INFERRED
             </span>
           )}

@@ -26,7 +26,7 @@
         "prompt_tokens": 367,
         "output_tokens": 189,
         "total_tokens": 556,
-        "latency_ms": 0.106,
+        "latency_ms": 0.092,
         "timestamp_ms": 3500
       }
     },
@@ -52,7 +52,7 @@
         "prompt_tokens": 397,
         "output_tokens": 233,
         "total_tokens": 630,
-        "latency_ms": 0.101,
+        "latency_ms": 0.091,
         "timestamp_ms": 4000
       }
     },
@@ -78,7 +78,7 @@
         "prompt_tokens": 389,
         "output_tokens": 214,
         "total_tokens": 603,
-        "latency_ms": 0.091,
+        "latency_ms": 0.087,
         "timestamp_ms": 4100
       }
     }
@@ -88,7 +88,7 @@
     "mean_prompt_tokens": 384.33,
     "mean_output_tokens": 212.0,
     "mean_total_tokens": 596.33,
-    "mean_latency_ms": 0.099,
+    "mean_latency_ms": 0.09,
     "realtime_perception_tokens_per_frame": 0
   }
 }

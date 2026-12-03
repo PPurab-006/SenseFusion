@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections import deque
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
-from fastapi import WebSocket
+from fastapi import WebSocket, WebSocketDisconnect
+
+logger = logging.getLogger(__name__)
 
 from backend.api.schemas import (
     EventSeverity,
@@ -271,7 +274,9 @@ class StreamManager:
         for spec in self.injector.faults:
             if spec.fault_type == FaultType.NONE:
                 continue
-            if spec.end_step is None or self.step <= spec.end_step:
+            if spec.start_step <= self.step and (
+                spec.end_step is None or self.step <= spec.end_step
+            ):
                 active.append(spec.model_copy(deep=True))
         return active
 
@@ -348,7 +353,8 @@ class StreamManager:
         for ws in list(self._clients):
             try:
                 await ws.send_text(text)
-            except Exception:
+            except (WebSocketDisconnect, RuntimeError, OSError) as exc:
+                logger.debug("Removing closed WebSocket client during broadcast: %s", exc)
                 dead.append(ws)
         for ws in dead:
             self._clients.discard(ws)
@@ -357,10 +363,12 @@ class StreamManager:
         try:
             clean_frame = next(self._frame_iter)
         except StopIteration:
-            # Loop cleanly to a fresh episode
+            # Loop cleanly to a fresh episode and clear prior-episode events
             self.pipeline.reset()
             self.injector.set_faults(self._scenario_faults(self.scenario))
             self._frame_iter = self._build_episode_iter()
+            self.events.clear()
+            self._last_result = None
             clean_frame = next(self._frame_iter)
             self._emit_event(
                 clean_frame.step,

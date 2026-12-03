@@ -110,6 +110,8 @@ class LiveEdgeAdapter:
         self.audio_base_std: Optional[np.ndarray] = None
         self._occluded_tick = 0
         self._audio_spike_tick = 0
+        self._audio_static_streak = 0
+        self._audio_smooth_z: Optional[np.ndarray] = None
 
     @property
     def is_calibrated(self) -> bool:
@@ -136,6 +138,8 @@ class LiveEdgeAdapter:
         self.audio_base_std = None
         self._occluded_tick = 0
         self._audio_spike_tick = 0
+        self._audio_static_streak = 0
+        self._audio_smooth_z: Optional[np.ndarray] = None
 
     def _nominal_vector(self, mod: str) -> np.ndarray:
         """Sample a physically coupled SAFE_CLEAR feature vector from current AR(1) latent z."""
@@ -164,9 +168,19 @@ class LiveEdgeAdapter:
     def _detect_audio_static(self, raw_a: np.ndarray) -> bool:
         if self.audio_base_mean is None or self.audio_base_std is None:
             return False
-        z_a = np.abs(raw_a - self.audio_base_mean) / np.maximum(self.audio_base_std, 1e-3)
-        # Broadband clipping / sharp static spike well above normal room speech
-        return bool(np.mean(z_a) > 6.5 and z_a[0] > 5.0 and z_a[5] > 4.0)
+        rms_excess = float(raw_a[0] - self.audio_base_mean[0])
+        high_siren = float(raw_a[3])
+        zcr_excess = float(raw_a[5] - self.audio_base_mean[5])
+        # Require sustained harsh broadband clipping/static well above normal speech
+        is_harsh = (
+            rms_excess > 28.0
+            and (high_siren > 0.35 or zcr_excess > 0.25)
+        )
+        if is_harsh:
+            self._audio_static_streak += 1
+        else:
+            self._audio_static_streak = 0
+        return self._audio_static_streak >= 2
 
     def _anchor_vision(
         self,
@@ -227,7 +241,9 @@ class LiveEdgeAdapter:
             if len(self._aud_buf) >= self.baseline_frames:
                 stack = np.stack(self._aud_buf, axis=0)
                 self.audio_base_mean = stack.mean(axis=0)
-                self.audio_base_std = np.maximum(stack.std(axis=0), np.array([1.5, 0.02, 0.02, 0.02, 40.0, 0.01]))
+                # Voice-band tolerance floor prevents normal room speech from tripping SNR/contradiction
+                voice_floor = np.array([14.0, 0.20, 0.28, 0.18, 650.0, 0.14], dtype=np.float64)
+                self.audio_base_std = np.maximum(stack.std(axis=0), voice_floor)
             return True, [float(v) for v in nominal]
 
         if self._detect_audio_static(vec):
@@ -238,9 +254,18 @@ class LiveEdgeAdapter:
             return True, [float(v) for v in noisy]
 
         self._audio_spike_tick = 0
-        z_rel = (vec - self.audio_base_mean) / np.maximum(self.audio_base_std, 1e-4)
-        z_bounded = np.tanh(z_rel / 3.0) * 0.45
-        mapped = nominal + z_bounded * self.sim_std["audio"]
+        diff = vec - self.audio_base_mean
+        # Voice-band deadzone on rms_db (idx 0) and mid_speech_energy (idx 2)
+        deadzone = np.array([16.0, 0.15, 0.30, 0.12, 450.0, 0.10], dtype=np.float64)
+        excess = np.sign(diff) * np.maximum(0.0, np.abs(diff) - deadzone)
+        soft_core = np.tanh(diff / np.maximum(deadzone, 1e-4)) * 0.12
+        z_rel = excess / np.maximum(self.audio_base_std, 1e-4)
+        z_target = soft_core + np.tanh(z_rel / 3.5) * 0.28
+        if self._audio_smooth_z is None:
+            self._audio_smooth_z = z_target
+        else:
+            self._audio_smooth_z = 0.35 * z_target + 0.65 * self._audio_smooth_z
+        mapped = nominal + self._audio_smooth_z * self.sim_std["audio"]
         return True, [float(v) for v in mapped]
 
     def adapt(

@@ -4,7 +4,6 @@ import React from "react";
 import type {
   DECFInferenceResult,
   ScenarioMetadata,
-  StreamMode,
   StreamState,
 } from "@/lib/types";
 

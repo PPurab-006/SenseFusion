@@ -60,6 +60,33 @@ class NaiveEarlyFusionMLP(nn.Module):
         return self.net(x.reshape(x.shape[0], -1))
 
 
+class ModDropMLP(nn.Module):
+    """Matched-capacity ModDrop MLP baseline (softmax + CE, NO evidential/conformal/recon)."""
+
+    def __init__(self, in_dim: int = 28, num_classes: int = NUM_CLASSES) -> None:
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, 256),
+            nn.LayerNorm(256),
+            nn.GELU(),
+            nn.Dropout(0.1),
+            nn.Linear(256, 256),
+            nn.LayerNorm(256),
+            nn.GELU(),
+            nn.Dropout(0.1),
+            nn.Linear(256, 128),
+            nn.LayerNorm(128),
+            nn.GELU(),
+            nn.Linear(128, 64),
+            nn.GELU(),
+            nn.Linear(64, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        inp = torch.cat([x.reshape(x.shape[0], -1), mask], dim=-1)
+        return self.net(inp)
+
+
 def _to_mod_tensor(x_by_mod: dict[str, np.ndarray]) -> np.ndarray:
     """Stack dict[mod -> (N, 6)] into (N, 4, 6)."""
     return np.stack([x_by_mod[m] for m in MODALITIES], axis=1).astype(np.float32)
@@ -231,6 +258,38 @@ def train_naive_early_fusion(
     return model
 
 
+def train_moddrop_mlp(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    epochs: int = 45,
+    batch_size: int = 128,
+    device: torch.device | None = None,
+) -> ModDropMLP:
+    """Train matched-capacity ModDropMLP using identical ModDrop schedule + standard CE."""
+    dev = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = ModDropMLP().to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+
+    ds = TensorDataset(torch.from_numpy(x_train), torch.from_numpy(y_train.astype(np.int64)))
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=True)
+
+    model.train()
+    for _ in range(epochs):
+        for xb, yb in loader:
+            xb, yb = xb.to(dev), yb.to(dev)
+            x_noisy, w_used = sample_moddrop_batch(xb, p_keep=0.55, degrade_prob=0.20)
+            opt.zero_grad(set_to_none=True)
+            logits = model(x_noisy, w_used)
+            loss = F.cross_entropy(logits, yb)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+            opt.step()
+        sched.step()
+    model.eval()
+    return model
+
+
 @torch.no_grad()
 def evaluate_ablation(
     decf: DECFNetwork,
@@ -240,6 +299,7 @@ def evaluate_ablation(
     x_test: np.ndarray,
     y_test: np.ndarray,
     device: torch.device,
+    moddrop_mlp: ModDropMLP | None = None,
 ) -> dict[str, Any]:
     """Run full 15-subset conformal + accuracy + vacuity + reconstruction ablation on test."""
     x_t = torch.from_numpy(x_test).to(device)
@@ -265,6 +325,15 @@ def evaluate_ablation(
         naive_probs = F.softmax(naive(x_masked), dim=-1).detach().cpu().numpy()
         naive_acc = float(np.mean(naive_probs.argmax(axis=1) == y_test))
 
+        # Fair ModDrop MLP baseline (same ModDrop schedule, standard softmax + CE)
+        if moddrop_mlp is not None:
+            md_probs = F.softmax(moddrop_mlp(x_masked, w_b), dim=-1).detach().cpu().numpy()
+            md_acc = float(np.mean(md_probs.argmax(axis=1) == y_test))
+            md_conf = float(np.mean(md_probs.max(axis=1)))
+        else:
+            md_acc = naive_acc
+            md_conf = float(np.mean(naive_probs.max(axis=1)))
+
         # Conformal sets
         decf_sets = mondrian.predict_sets_batch(probs, vacs, mask)
         marg_sets = marginal_cp.predict_sets_batch(probs)
@@ -287,6 +356,8 @@ def evaluate_ablation(
             "active_sensors": int(sum(mask)),
             "decf_accuracy": round(decf_acc, 4),
             "naive_accuracy": round(naive_acc, 4),
+            "moddrop_mlp_accuracy": round(md_acc, 4),
+            "moddrop_mlp_mean_max_prob": round(md_conf, 4),
             "decf_coverage": round(decf_cov, 4),
             "decf_avg_set_size": round(decf_size, 4),
             "marginal_cp_coverage": round(marg_cov, 4),
@@ -360,6 +431,11 @@ def evaluate_ablation(
 
     decf_mean_partial_acc = float(np.mean([v["decf_accuracy"] for v in partial_subsets]))
     naive_mean_partial_acc = float(np.mean([v["naive_accuracy"] for v in partial_subsets]))
+    md_mean_partial_acc = float(np.mean([v["moddrop_mlp_accuracy"] for v in partial_subsets]))
+    one_sensor_rows = [v for v in per_subset.values() if v["active_sensors"] == 1]
+    md_1s_acc = float(np.mean([v["moddrop_mlp_accuracy"] for v in one_sensor_rows]))
+    md_1s_conf = float(np.mean([v["moddrop_mlp_mean_max_prob"] for v in one_sensor_rows]))
+    md_overconf = md_1s_conf - md_1s_acc
 
     return {
         "per_subset": per_subset,
@@ -377,6 +453,11 @@ def evaluate_ablation(
             "decf_mean_partial_accuracy": round(decf_mean_partial_acc, 4),
             "naive_full_accuracy": full_stats["naive_accuracy"],
             "naive_mean_partial_accuracy": round(naive_mean_partial_acc, 4),
+            "moddrop_mlp_full_accuracy": full_stats["moddrop_mlp_accuracy"],
+            "moddrop_mlp_partial_accuracy": round(md_mean_partial_acc, 4),
+            "moddrop_mlp_1sensor_accuracy": round(md_1s_acc, 4),
+            "moddrop_mlp_1sensor_mean_confidence": round(md_1s_conf, 4),
+            "moddrop_mlp_overconfidence_on_missing": round(md_overconf, 4),
             "partial_accuracy_gain_pp": round(100.0 * (decf_mean_partial_acc - naive_mean_partial_acc), 2),
             "vacuity_by_sensor_count": vac_by_count,
             "missing_modality_vacuity_max_error": round(max_missing_vac_err, 6),
@@ -531,6 +612,7 @@ def run_training_and_benchmark(artifacts_dir: Path | None = None) -> dict[str, A
         x_train, y_train, x_val, y_val, epochs=45, device=dev
     )
     naive_model = train_naive_early_fusion(x_train, y_train, epochs=45, device=dev)
+    moddrop_mlp_model = train_moddrop_mlp(x_train, y_train, epochs=45, device=dev)
 
     # Save DECF checkpoint
     ckpt_payload = {
@@ -563,7 +645,14 @@ def run_training_and_benchmark(artifacts_dir: Path | None = None) -> dict[str, A
     )
 
     ablation = evaluate_ablation(
-        decf_model, naive_model, mondrian, marginal_cp, x_test, y_test, device=dev
+        decf_model,
+        naive_model,
+        mondrian,
+        marginal_cp,
+        x_test,
+        y_test,
+        device=dev,
+        moddrop_mlp=moddrop_mlp_model,
     )
 
     # Real-time CPU pipeline evaluation (matches live serving path)

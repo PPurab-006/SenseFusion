@@ -13,7 +13,7 @@ export interface UseLiveEdgeCaptureOptions {
 }
 
 export interface UseLiveEdgeCaptureResult {
-  videoRef: React.RefObject<HTMLVideoElement | null>;
+  bindVideoRef: (el: HTMLVideoElement | null) => void;
   cameraEnabled: boolean;
   micEnabled: boolean;
   simulateOcclusion: boolean;
@@ -170,6 +170,7 @@ export function useLiveEdgeCapture({
   sendWsMessage,
 }: UseLiveEdgeCaptureOptions): UseLiveEdgeCaptureResult {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [micEnabled, setMicEnabled] = useState(true);
   const [simulateOcclusion, setSimulateOcclusion] = useState(false);
@@ -177,6 +178,14 @@ export function useLiveEdgeCapture({
   const [hasAudioTrack, setHasAudioTrack] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [hardwareNotice, setHardwareNotice] = useState<string | null>(null);
+
+  const bindVideoRef = useCallback((el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    if (el && streamRef.current && el.srcObject !== streamRef.current) {
+      el.srcObject = streamRef.current;
+      void el.play().catch(() => undefined);
+    }
+  }, []);
 
   const cameraEnabledRef = useRef(cameraEnabled);
   const micEnabledRef = useRef(micEnabled);
@@ -200,10 +209,6 @@ export function useLiveEdgeCapture({
 
   useEffect(() => {
     if (!active) {
-      setHasVideoTrack(false);
-      setHasAudioTrack(false);
-      setMicLevel(0);
-      setHardwareNotice(null);
       return;
     }
 
@@ -234,6 +239,7 @@ export function useLiveEdgeCapture({
         }
         stream = null;
       }
+      streamRef.current = null;
       if (audioCtx) {
         void audioCtx.close().catch(() => undefined);
         audioCtx = null;
@@ -275,6 +281,7 @@ export function useLiveEdgeCapture({
         return;
       }
 
+      streamRef.current = stream;
       const vTracks = stream?.getVideoTracks() ?? [];
       const aTracks = stream?.getAudioTracks() ?? [];
       setHasVideoTrack(vTracks.length > 0);
@@ -372,14 +379,14 @@ export function useLiveEdgeCapture({
   }, [active, sendWsMessage]);
 
   return {
-    videoRef,
+    bindVideoRef,
     cameraEnabled,
     micEnabled,
     simulateOcclusion,
-    hasVideoTrack,
-    hasAudioTrack,
-    micLevel,
-    hardwareNotice,
+    hasVideoTrack: active && hasVideoTrack,
+    hasAudioTrack: active && hasAudioTrack,
+    micLevel: active ? micLevel : 0,
+    hardwareNotice: active ? hardwareNotice : null,
     setCameraEnabled,
     setMicEnabled,
     setSimulateOcclusion,

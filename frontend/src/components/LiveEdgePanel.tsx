@@ -2,17 +2,36 @@
 
 import React from "react";
 import type { StreamState } from "@/lib/types";
-import type { UseLiveEdgeCaptureResult } from "@/lib/useLiveEdgeCapture";
 
 interface LiveEdgePanelProps {
   streamState: StreamState;
-  capture: UseLiveEdgeCaptureResult;
+  bindVideoRef: (el: HTMLVideoElement | null) => void;
+  cameraEnabled: boolean;
+  micEnabled: boolean;
+  simulateOcclusion: boolean;
+  hasVideoTrack: boolean;
+  micLevel: number;
+  hardwareNotice: string | null;
+  onSetCameraEnabled: (v: boolean) => void;
+  onSetMicEnabled: (v: boolean) => void;
+  onSetSimulateOcclusion: (v: boolean) => void;
+  onRecalibrateRoom: () => Promise<void>;
   onReturnToReplay: () => Promise<void>;
 }
 
 export function LiveEdgePanel({
   streamState,
-  capture,
+  bindVideoRef,
+  cameraEnabled,
+  micEnabled,
+  simulateOcclusion,
+  hasVideoTrack,
+  micLevel,
+  hardwareNotice,
+  onSetCameraEnabled,
+  onSetMicEnabled,
+  onSetSimulateOcclusion,
+  onRecalibrateRoom,
   onReturnToReplay,
 }: LiveEdgePanelProps) {
   const calPct = Math.round(streamState.live_calibration_progress * 100);
@@ -21,11 +40,11 @@ export function LiveEdgePanel({
     Math.round(streamState.live_calibration_progress * 15)
   );
 
-  const videoTag = !capture.cameraEnabled
+  const videoTag = !cameraEnabled
     ? "MUTED"
-    : capture.simulateOcclusion
+    : simulateOcclusion
       ? "OCCLUDED"
-      : capture.hasVideoTrack
+      : hasVideoTrack
         ? "WEBCAM LIVE"
         : "SYNTHETIC";
 
@@ -39,11 +58,11 @@ export function LiveEdgePanel({
         <div className="flex items-center gap-3.5">
           <div className="relative h-[90px] w-[120px] shrink-0 overflow-hidden rounded border border-[#27272A] bg-[#09090B]">
             <video
-              ref={capture.videoRef}
+              ref={bindVideoRef}
               muted
               playsInline
               className={`h-full w-full object-cover ${
-                !capture.cameraEnabled || capture.simulateOcclusion || !capture.hasVideoTrack
+                !cameraEnabled || simulateOcclusion || !hasVideoTrack
                   ? "opacity-20 grayscale"
                   : ""
               }`}
@@ -75,6 +94,7 @@ export function LiveEdgePanel({
                   AI-Inferred Vision
                 </span>{" "}
                 reconstruction, then uncover to watch the 3-Stage Recalibration Handshake.
+                IMU &amp; Proximity run as physics-coupled synthetic companions.
               </p>
             </div>
 
@@ -82,14 +102,14 @@ export function LiveEdgePanel({
             <div className="flex flex-wrap items-center gap-4 text-[11px]">
               <div className="flex items-center gap-2">
                 <span className="font-mono-tabular text-[10px] text-zinc-400">
-                  {capture.micEnabled ? "MIC LIVE" : "MIC MUTED"}
+                  {micEnabled ? "MIC LIVE" : "MIC MUTED"}
                 </span>
                 <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#09090B]">
                   <div
                     className={`h-full transition-all duration-100 ${
-                      capture.micEnabled ? "bg-emerald-400" : "bg-zinc-700"
+                      micEnabled ? "bg-emerald-400" : "bg-zinc-700"
                     }`}
-                    style={{ width: `${Math.round(capture.micLevel * 100)}%` }}
+                    style={{ width: `${Math.round(micLevel * 100)}%` }}
                   />
                 </div>
               </div>
@@ -113,43 +133,43 @@ export function LiveEdgePanel({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => capture.setCameraEnabled(!capture.cameraEnabled)}
+            onClick={() => onSetCameraEnabled(!cameraEnabled)}
             className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              capture.cameraEnabled
+              cameraEnabled
                 ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                 : "border-rose-500/40 bg-rose-500/10 text-rose-300"
             }`}
           >
-            Camera {capture.cameraEnabled ? "ON" : "OFF"}
+            Camera {cameraEnabled ? "ON" : "OFF"}
           </button>
 
           <button
             type="button"
-            onClick={() => capture.setMicEnabled(!capture.micEnabled)}
+            onClick={() => onSetMicEnabled(!micEnabled)}
             className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              capture.micEnabled
+              micEnabled
                 ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                 : "border-rose-500/40 bg-rose-500/10 text-rose-300"
             }`}
           >
-            Mic {capture.micEnabled ? "ON" : "OFF"}
+            Mic {micEnabled ? "ON" : "OFF"}
           </button>
 
           <button
             type="button"
-            onClick={() => capture.setSimulateOcclusion(!capture.simulateOcclusion)}
+            onClick={() => onSetSimulateOcclusion(!simulateOcclusion)}
             className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              capture.simulateOcclusion
+              simulateOcclusion
                 ? "border-amber-500/60 bg-amber-500/20 text-amber-200"
                 : "border-[#27272A] bg-[#18181B] text-zinc-300 hover:border-zinc-500"
             }`}
           >
-            {capture.simulateOcclusion ? "Lens Cover Active" : "Sim Occlusion"}
+            {simulateOcclusion ? "Lens Cover Active" : "Sim Occlusion"}
           </button>
 
           <button
             type="button"
-            onClick={() => void capture.recalibrateRoom()}
+            onClick={() => void onRecalibrateRoom()}
             className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-500"
           >
             Recalibrate Room
@@ -165,9 +185,9 @@ export function LiveEdgePanel({
         </div>
       </div>
 
-      {capture.hardwareNotice && (
+      {hardwareNotice && (
         <div className="rounded border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
-          {capture.hardwareNotice}
+          {hardwareNotice}
         </div>
       )}
     </section>

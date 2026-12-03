@@ -43,10 +43,28 @@ export function IncidentBriefDrawer({
   }, []);
 
   useEffect(() => {
-    if (open) {
-      void loadBrief();
-    }
-  }, [open, loadBrief]);
+    if (!open) return;
+    let cancelled = false;
+    Promise.all([
+      requestIncidentBrief(),
+      fetchLlmTelemetry().catch(() => null),
+    ])
+      .then(([b, t]) => {
+        if (cancelled) return;
+        setBrief(b);
+        if (t) setTelemetry(t);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to generate brief");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const isLoading = loading || (open && brief === null && error === null);
 
   if (!open) return null;
 
@@ -71,11 +89,11 @@ export function IncidentBriefDrawer({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={loading}
+              disabled={isLoading}
               onClick={() => void loadBrief()}
               className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-zinc-500 disabled:opacity-50"
             >
-              {loading ? "Synthesizing..." : "Refresh Brief"}
+              {isLoading ? "Synthesizing..." : "Refresh Brief"}
             </button>
             <button
               type="button"
@@ -95,7 +113,7 @@ export function IncidentBriefDrawer({
             </div>
           )}
 
-          {loading && !brief ? (
+          {isLoading && !brief ? (
             <div className="flex flex-col gap-3">
               <div className="h-14 animate-pulse rounded border border-[#27272A] bg-[#18181B]" />
               <div className="h-24 animate-pulse rounded border border-[#27272A] bg-[#18181B]" />

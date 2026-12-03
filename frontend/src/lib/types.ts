@@ -291,6 +291,8 @@ export interface SubsetBenchmarkRow {
   active_sensors: number;
   decf_accuracy: number;
   naive_accuracy: number;
+  moddrop_mlp_accuracy?: number;
+  moddrop_mlp_mean_max_prob?: number;
   decf_coverage: number;
   decf_avg_set_size: number;
   marginal_cp_coverage: number;
@@ -337,6 +339,11 @@ export interface BenchmarkResults {
       decf_mean_partial_accuracy: number;
       naive_full_accuracy: number;
       naive_mean_partial_accuracy: number;
+      moddrop_mlp_full_accuracy?: number;
+      moddrop_mlp_partial_accuracy?: number;
+      moddrop_mlp_1sensor_accuracy?: number;
+      moddrop_mlp_1sensor_mean_confidence?: number;
+      moddrop_mlp_overconfidence_on_missing?: number;
       partial_accuracy_gain_pp: number;
       vacuity_by_sensor_count: Record<string, number>;
       missing_modality_vacuity_max_error: number;

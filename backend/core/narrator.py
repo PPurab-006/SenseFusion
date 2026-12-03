@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from pathlib import Path
 from typing import Any, Optional, Sequence
+
+logger = logging.getLogger(__name__)
 
 from backend.api.schemas import IncidentBrief, NarratorTelemetry, SystemEvent
 from backend.core.config import ARTIFACTS_DIR, MODALITIES
@@ -278,9 +281,9 @@ class EpistemicNarrator:
                         timestamp_ms=latest.timestamp_ms,
                     ),
                 )
-            except Exception:
+            except (ImportError, ValueError, KeyError, RuntimeError, TimeoutError, OSError) as exc:
                 # Fall back seamlessly without interrupting operational serving
-                pass
+                logger.debug("Gemini API call unavailable; falling back to local synthesizer: %s", exc)
 
         return self._deterministic_brief(latest, payload, prompt_text, scenario_label, t0)
 

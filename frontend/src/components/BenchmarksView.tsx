@@ -143,7 +143,13 @@ export function BenchmarksView() {
             </span>
           </div>
           <p className="font-mono-tabular mt-1 text-[11px] text-zinc-400">
-            vs Naive Early Fusion {(summary.naive_mean_partial_accuracy * 100).toFixed(1)}%
+            vs Naive {(summary.naive_mean_partial_accuracy * 100).toFixed(1)}%
+            {summary.moddrop_mlp_partial_accuracy !== undefined && (
+              <>
+                {" "}
+                · ModDrop {(summary.moddrop_mlp_partial_accuracy * 100).toFixed(1)}% (uncalibrated)
+              </>
+            )}
           </p>
         </div>
 
@@ -160,7 +166,7 @@ export function BenchmarksView() {
             </span>
           </div>
           <p className="font-mono-tabular mt-1 text-[11px] text-zinc-400">
-            Marginal Split-CP worst:{" "}
+            90% nominal target · Split-CP worst:{" "}
             <span className="text-rose-400">{(marginalWorst * 100).toFixed(1)}%</span>
           </p>
         </div>
@@ -227,7 +233,7 @@ export function BenchmarksView() {
                 15-Subset Mondrian Conformal Coverage vs. Marginal Split-CP
               </h2>
               <p className="text-[11px] text-zinc-400">
-                Empirical test coverage (N=1,500) across every non-empty modality combination
+                Empirical test coverage (N=1,500) across every non-empty modality combination · 90% nominal target ({(summary.min_subset_coverage * 100).toFixed(1)}% empirical floor)
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px]">
@@ -391,6 +397,15 @@ export function BenchmarksView() {
                   {(inspectedRow.naive_accuracy * 100).toFixed(1)}%
                 </span>
               </div>
+              {inspectedRow.moddrop_mlp_accuracy !== undefined && (
+                <div className="font-mono-tabular flex justify-between">
+                  <span className="text-zinc-400">ModDrop MLP Acc</span>
+                  <span className="text-zinc-200">
+                    {(inspectedRow.moddrop_mlp_accuracy * 100).toFixed(1)}%{" "}
+                    <span className="text-zinc-500">(no CP/recon)</span>
+                  </span>
+                </div>
+              )}
               <div className="font-mono-tabular flex justify-between">
                 <span className="text-zinc-400">Mean Vacuity u</span>
                 <span className="text-amber-300">
@@ -452,6 +467,7 @@ export function BenchmarksView() {
                 <th className="py-2 pr-3">Active (V·A·I·P)</th>
                 <th className="py-2 pr-3">Sensors</th>
                 <th className="py-2 pr-3">DECF Acc</th>
+                <th className="py-2 pr-3">ModDrop MLP</th>
                 <th className="py-2 pr-3">Naive Acc</th>
                 <th className="py-2 pr-3">DECF Cov</th>
                 <th className="py-2 pr-3">Marginal Cov</th>
@@ -486,6 +502,11 @@ export function BenchmarksView() {
                   <td className="py-1.5 pr-3 text-zinc-300">{row.active_sensors}</td>
                   <td className="py-1.5 pr-3 text-emerald-300">
                     {(row.decf_accuracy * 100).toFixed(1)}%
+                  </td>
+                  <td className="py-1.5 pr-3 text-zinc-200">
+                    {row.moddrop_mlp_accuracy !== undefined
+                      ? `${(row.moddrop_mlp_accuracy * 100).toFixed(1)}%`
+                      : "—"}
                   </td>
                   <td className="py-1.5 pr-3 text-zinc-400">
                     {(row.naive_accuracy * 100).toFixed(1)}%

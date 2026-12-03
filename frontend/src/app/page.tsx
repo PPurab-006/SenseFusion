@@ -78,7 +78,17 @@ export default function SenseFusionCockpitPage() {
             {isLiveEdge && (
               <LiveEdgePanel
                 streamState={streamState}
-                capture={liveCapture}
+                bindVideoRef={liveCapture.bindVideoRef}
+                cameraEnabled={liveCapture.cameraEnabled}
+                micEnabled={liveCapture.micEnabled}
+                simulateOcclusion={liveCapture.simulateOcclusion}
+                hasVideoTrack={liveCapture.hasVideoTrack}
+                micLevel={liveCapture.micLevel}
+                hardwareNotice={liveCapture.hardwareNotice}
+                onSetCameraEnabled={liveCapture.setCameraEnabled}
+                onSetMicEnabled={liveCapture.setMicEnabled}
+                onSetSimulateOcclusion={liveCapture.setSimulateOcclusion}
+                onRecalibrateRoom={liveCapture.recalibrateRoom}
                 onReturnToReplay={() => setMode("REPLAY")}
               />
             )}
@@ -98,6 +108,7 @@ export default function SenseFusionCockpitPage() {
                       latest={latestInference}
                       frames={historyFrames}
                       oraclePeek={streamState.oracle_peek}
+                      isLiveEdge={isLiveEdge}
                     />
                   ))}
                 </div>

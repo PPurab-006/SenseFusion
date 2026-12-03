@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from backend.core.config import MODALITIES
+from backend.core.config import ARTIFACTS_DIR, MODALITIES
 from backend.core.conformal import (
     MarginalSplitConformalBaseline,
     MondrianConformalCalibrator,
@@ -17,6 +17,7 @@ from backend.core.conformal import (
 )
 from backend.core.contracts import SensorStatus
 from backend.core.decf_model import DECFNetwork
+from backend.core.simulator import CoupledEnvironmentSimulator
 
 
 def test_all_15_masks_enumerated_and_calibrated(tmp_path: Path) -> None:
@@ -74,3 +75,33 @@ def test_conformal_prediction_set_nonempty_and_degraded_guard() -> None:
     # Extreme OOD falls back to singleton argmax
     cset_ood = mondrian.predict_set(np.array([0.30, 0.25, 0.20, 0.15, 0.10]), vacuity=0.95, mask=[1, 1, 1, 1])
     assert cset_ood == [0]
+
+
+@torch.no_grad()
+def test_empirical_coverage_and_set_widening_across_subsets() -> None:
+    ckpt = torch.load(ARTIFACTS_DIR / "decf_model.pt", map_location="cpu", weights_only=True)
+    model = DECFNetwork(**ckpt["config"])
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+
+    mondrian, _ = load_conformal_artifacts(ARTIFACTS_DIR / "conformal_quantiles.json")
+    sim = CoupledEnvironmentSimulator()
+    splits = sim.generate_dataset_splits(n_train=500, n_val=100, n_cal=100, n_test=600, save_stats=False)
+    x_test = np.stack([splits["test"]["X_by_modality"][m] for m in MODALITIES], axis=1).astype(np.float32)
+    y_test = splits["test"]["y"]
+
+    x_t = torch.from_numpy(x_test)
+    avg_sizes: dict[str, float] = {}
+    for mask in ([1, 1, 1, 1], [1, 1, 0, 0], [0, 0, 1, 0]):
+        w_b = torch.tensor(mask, dtype=torch.float32).unsqueeze(0).expand(len(y_test), -1)
+        x_m = torch.where(w_b.unsqueeze(-1) > 0, x_t, torch.zeros_like(x_t))
+        out = model(x_m, w_b)
+        probs = out["probs"].numpy()
+        vacs = out["vacuity"].numpy()
+        csets = mondrian.predict_sets_batch(probs, vacs, mask)
+        cov = float(np.mean([y_test[i] in csets[i] for i in range(len(y_test))]))
+        avg_sz = float(np.mean([len(s) for s in csets]))
+        avg_sizes["".join(str(b) for b in mask)] = avg_sz
+        assert cov >= 0.85, f"Mask {mask} empirical coverage {cov:.3f} < 0.85"
+
+    assert avg_sizes["0010"] > avg_sizes["1111"]

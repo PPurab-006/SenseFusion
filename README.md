@@ -1,6 +1,6 @@
 # SenseFusion: Epistemic Shield (`SNH-AI-04`)
 
-**SenseFusion: Epistemic Shield** is a missing-sensor multimodal intelligence system built around **Degradation-Aware Evidential Conformal Fusion (DECF)**, delivering formally calibrated 90% Mondrian conformal prediction sets across all $2^4 - 1 = 15$ sensor subsets. Every real-time perception frame strictly distinguishes directly **observed** physical telemetry from **AI-inferred** cross-modal reconstructions and **recalibrating** streams.
+**SenseFusion: Epistemic Shield** is a missing-sensor multimodal intelligence system built around **Degradation-Aware Evidential Conformal Fusion (DECF)**, delivering Mondrian conformal prediction sets targeting 90% coverage (empirical worst-case floor **88.60%** vs. **83.47%** under Marginal Split-CP) across all $2^4 - 1 = 15$ sensor subsets. Every real-time perception frame strictly distinguishes directly **observed** physical telemetry from **AI-inferred** cross-modal reconstructions and **recalibrating** streams.
 
 ---
 
@@ -51,16 +51,19 @@ All metrics are measured from [benchmark_results.json](artifacts/benchmark_resul
 | Benchmark Metric | SenseFusion DECF | Baseline / Target | Improvement / Status |
 | :--- | :---: | :---: | :--- |
 | **Partial-Modality Accuracy (14 subsets)** | **92.04%** | 57.65% (Naive Early Fusion) | **+34.40 pp** |
-| **Full-Modality Accuracy (`1111`)** | **95.00%** | 96.93% (Naive Early Fusion) | `>= 90.0%` target met |
-| **15-Subset Mean Coverage** | **92.91%** | 90.0% nominal (`[87%, 94%]`) | Calibrated across all 15 masks |
+| **Matched-Capacity Supervised Baseline (`ModDrop MLP`)** | **92.04%** (DECF) | 92.11% (`ModDrop MLP`) | Ties raw acc; only DECF adds CP + recon + recal |
+| **Full-Modality Accuracy (`1111`)** | **95.00%** | 96.93% Naive / 95.47% ModDrop | `>= 90.0%` target met |
+| **15-Subset Mean Coverage** | **92.91%** | 90.0% nominal target | Calibrated across all 15 masks |
 | **Worst-Case Subset Coverage Floor** | **88.60%** | 83.47% (Marginal Split-CP) | **Above 85% floor** (Marginal fails) |
 | **Full-vs-Partial Coverage Gap** | **2.24%** | 2.96% (Marginal Split-CP) | `< 2.5%` target met |
 | **Cross-Modal Reconstruction RMSE** | **0.3141** | 1.0073 (Zero-Impute) | **-68.82%** (`90% cov = 89.05%`, `r = 0.3922`) |
 | **Monotonic Epistemic Vacuity ($u$)** | `0.0030 → 0.0090 → 0.0319 → 0.1425` | Strictly increasing `4→3→2→1` | Missing $u^{(m)} = 1.0000$ exact |
 | **3-Stage Post-Outage Bias Reduction** | **0.2962** | 1.7203 (Naive Snap-Back) | **-82.78%** bias error |
 | **3-Stage Re-Entry Step Jump Cut** | **0.9616** | 5.6786 (Naive Snap-Back) | **-83.07%** shock cut |
-| **End-to-End CPU Inference Latency** | **2.764 ms** p50 / **3.013 ms** p95 | `< 15.0 ms` target | **0 LLM tokens/frame** in live loop |
+| **End-to-End CPU Inference Latency** | **1.851 ms** p50 / **2.053 ms** p95 | `< 15.0 ms` target | **0 LLM tokens/frame** in live loop |
 | **On-Demand LLM Narrator (3 Scenarios)** | **596.33** mean tokens (`0.097 ms` fallback) | Strictly on-demand | `gemini-2.5-flash` / `rule-grounded-v1` |
+
+See [LIMITATIONS.md](LIMITATIONS.md) for documented boundaries (synthetic coupled corpus, `LIVE_EDGE` synthetic companions, finite-sample conformal variance, and matched-capacity `ModDrop MLP` scope).
 
 ---
 
@@ -79,7 +82,7 @@ cd sensefusion
 
 ### Manual Verification & Reproduction
 ```bash
-# 1. Run full unit & integration test suite (37 tests)
+# 1. Run full unit & integration test suite
 .venv/bin/python -m pytest -v
 
 # 2. Run Gate 1–6 verification scripts
@@ -109,4 +112,4 @@ cd sensefusion
 
 ## AI & Third-Party Disclosure (SNH'26 Official Rules)
 - **Open-Source Stack:** PyTorch, NumPy, SciPy, scikit-learn, Pydantic v2, FastAPI, Uvicorn, WebSockets, OpenCV (`opencv-python-headless`), Next.js, React, Tailwind CSS, and Google GenAI SDK (`google-genai`).
-- **AI Tool Disclosure:** Architecture design, code scaffolding, and verification harnesses were developed with assistance from Gemini / Antigravity coding agents. Every physical simulation parameter, PyTorch model weight (`artifacts/decf_model.pt`), Mondrian conformal quantile (`artifacts/conformal_quantiles.json`), and ablation metric (`artifacts/benchmark_results.json`) was trained, executed, and verified locally.
+- **AI Tool Disclosure:** Architecture design, code scaffolding, and verification harnesses were developed with assistance from Gemini / Antigravity coding agents alongside an independent Claude pre-submission code audit. Every physical simulation parameter, PyTorch model weight (`artifacts/decf_model.pt`), Mondrian conformal quantile (`artifacts/conformal_quantiles.json`), and ablation metric (`artifacts/benchmark_results.json`) was trained, executed, and verified locally.

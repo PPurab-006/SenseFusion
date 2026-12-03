@@ -17,7 +17,7 @@ export function VacuityAttributionPanel({
   const combinedVacuity = latest?.combined_vacuity ?? 0;
   const conflict = latest?.dempster_conflict ?? 0;
 
-  // Identify dominant driver of epistemic vacuity
+  // Identify dominant / tied drivers of epistemic vacuity
   let driverCallout = "All 4 streams observed — epistemic vacuity near floor.";
   if (latest) {
     const sorted = [...MODALITIES].sort(
@@ -27,10 +27,26 @@ export function VacuityAttributionPanel({
     );
     const top = sorted[0];
     const topU = latest.per_modality_vacuity[top] ?? 0;
-    const topStatus = latest.sensor_statuses[top];
-    const topFault = latest.detected_faults[top];
-    if (topStatus !== "OBSERVED" || topU >= 0.45) {
-      driverCallout = `${MODALITY_META[top].label} is the primary uncertainty driver (u=${topU.toFixed(3)}, ${topStatus}${topFault !== "NONE" ? ` · ${topFault}` : ""}).`;
+    const tied = MODALITIES.filter(
+      (m) =>
+        Math.abs((latest.per_modality_vacuity[m] ?? 0) - topU) <= 1e-3 &&
+        (latest.sensor_statuses[m] !== "OBSERVED" || topU >= 0.45)
+    );
+
+    if (tied.length === 1) {
+      const m = tied[0];
+      const st = latest.sensor_statuses[m];
+      const fault = latest.detected_faults[m];
+      driverCallout = `${MODALITY_META[m].label} is the primary uncertainty driver (u=${topU.toFixed(3)}, ${st}${fault !== "NONE" ? ` · ${fault}` : ""}).`;
+    } else if (tied.length > 1) {
+      const names = tied.map((m) => MODALITY_META[m].label).join(" + ");
+      const details = tied
+        .map((m) => {
+          const fault = latest.detected_faults[m];
+          return `${MODALITY_META[m].shortLabel}:${latest.sensor_statuses[m]}${fault !== "NONE" ? `/${fault}` : ""}`;
+        })
+        .join(", ");
+      driverCallout = `${names} are tied primary uncertainty drivers (u=${topU.toFixed(3)} · ${details}).`;
     }
   }
 

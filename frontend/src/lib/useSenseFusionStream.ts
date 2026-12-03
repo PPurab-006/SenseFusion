@@ -63,6 +63,7 @@ export function useSenseFusionStream(): UseSenseFusionStreamResult {
   const retryDelayRef = useRef<number>(500);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unmountedRef = useRef<boolean>(false);
+  const lastStepRef = useRef<number | null>(null);
 
   const mergeEvents = useCallback((incoming: SystemEvent[]) => {
     if (!incoming || incoming.length === 0) return;
@@ -135,19 +136,24 @@ export function useSenseFusionStream(): UseSenseFusionStreamResult {
 
             if (parsed.type === "frame" && "inference" in parsed) {
               const pkt = parsed as StreamPacket;
+              const prevStep = lastStepRef.current;
+              const wrapped = prevStep !== null && pkt.inference.step < prevStep;
+              lastStepRef.current = pkt.inference.step;
+
               setStreamState(pkt.stream_state);
               setActiveFaults(pkt.active_faults);
               setHistoryFrames((prev) => {
-                // Detect episode loop / reset (step dropped backwards)
-                const last = prev[prev.length - 1];
-                const base =
-                  last && pkt.inference.step < last.step ? [] : prev;
+                const base = wrapped ? [] : prev;
                 const next = [...base, pkt.inference];
                 return next.length > MAX_HISTORY_FRAMES
                   ? next.slice(next.length - MAX_HISTORY_FRAMES)
                   : next;
               });
-              mergeEvents(pkt.new_events);
+              if (wrapped) {
+                setEvents(pkt.new_events.slice(-MAX_EVENTS));
+              } else {
+                mergeEvents(pkt.new_events);
+              }
             } else if (parsed.type === "state" && "stream_state" in parsed) {
               setStreamState(
                 (parsed as { type: "state"; stream_state: StreamState }).stream_state

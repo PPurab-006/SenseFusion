@@ -1,27 +1,94 @@
-"""End-to-end Batch 2 Gate 2 verification suite."""
+"""End-to-end Batch 2 Gate 2 verification suite (supports --recompute live eval)."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
+
+import numpy as np
+import torch
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.core.config import ARTIFACTS_DIR  # noqa: E402
-from backend.core.train import run_training_and_benchmark  # noqa: E402
+from backend.core.config import ARTIFACTS_DIR, MODALITIES  # noqa: E402
+from backend.core.conformal import load_conformal_artifacts  # noqa: E402
+from backend.core.decf_model import DECFNetwork  # noqa: E402
+from backend.core.pipeline import SenseFusionPipeline  # noqa: E402
+from backend.core.simulator import CoupledEnvironmentSimulator  # noqa: E402
+from backend.core.train import (  # noqa: E402
+    evaluate_ablation,
+    evaluate_pipeline_latency,
+    evaluate_recalibration_benchmark,
+    run_training_and_benchmark,
+    train_moddrop_mlp,
+    train_naive_early_fusion,
+)
 
 
-def main() -> int:
+def _recompute_live_results(art_dir: Path) -> dict:
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    ckpt = torch.load(art_dir / "decf_model.pt", map_location=dev, weights_only=True)
+    model = DECFNetwork(**ckpt["config"]).to(dev)
+    model.load_state_dict({k: v.to(dev) for k, v in ckpt["state_dict"].items()})
+    model.eval()
+
+    mondrian, marginal_cp = load_conformal_artifacts(art_dir / "conformal_quantiles.json")
+    if marginal_cp is None:
+        raise RuntimeError("conformal_quantiles.json missing marginal_baseline")
+
+    sim = CoupledEnvironmentSimulator()
+    splits = sim.generate_dataset_splits(save_stats=False)
+    x_train = np.stack([splits["train"]["X_by_modality"][m] for m in MODALITIES], axis=1).astype(np.float32)
+    y_train = splits["train"]["y"]
+    x_test = np.stack([splits["test"]["X_by_modality"][m] for m in MODALITIES], axis=1).astype(np.float32)
+    y_test = splits["test"]["y"]
+
+    naive_model = train_naive_early_fusion(x_train, y_train, epochs=35, device=dev)
+    moddrop_mlp = train_moddrop_mlp(x_train, y_train, epochs=35, device=dev)
+    ablation = evaluate_ablation(
+        model,
+        naive_model,
+        mondrian,
+        marginal_cp,
+        x_test,
+        y_test,
+        device=dev,
+        moddrop_mlp=moddrop_mlp,
+    )
+
+    pipeline_cpu = SenseFusionPipeline.from_artifacts(artifacts_dir=art_dir, device="cpu")
+    recal_bench = evaluate_recalibration_benchmark(pipeline_cpu, sim)
+    latency_bench = evaluate_pipeline_latency(pipeline_cpu, sim)
+    return {
+        "training_telemetry": ckpt["training_telemetry"],
+        "ablation": ablation,
+        "recalibration": recal_bench,
+        "latency": latency_bench,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify SenseFusion Batch 2 Gate 2.")
+    parser.add_argument(
+        "--recompute",
+        action="store_true",
+        help="Run fresh live forward evaluation of decf_model.pt on a newly generated test split.",
+    )
+    args = parser.parse_args(argv)
+
     bench_path = ARTIFACTS_DIR / "benchmark_results.json"
     required_files = [
         ARTIFACTS_DIR / "decf_model.pt",
         ARTIFACTS_DIR / "conformal_quantiles.json",
         bench_path,
     ]
-    if all(p.exists() for p in required_files):
+    if args.recompute and (ARTIFACTS_DIR / "decf_model.pt").exists() and (ARTIFACTS_DIR / "conformal_quantiles.json").exists():
+        results = _recompute_live_results(ARTIFACTS_DIR)
+    elif all(p.exists() for p in required_files):
         results = json.loads(bench_path.read_text(encoding="utf-8"))
     else:
         results = run_training_and_benchmark(ARTIFACTS_DIR)
@@ -113,8 +180,9 @@ def main() -> int:
         ),
     ]
 
+    mode_lbl = "LIVE RECOMPUTED" if args.recompute else "ARTIFACT CACHED"
     print("\n" + "=" * 108)
-    print(f"{'Gate 2 Check':<42} | {'Measured Result':<54} | {'Status'}")
+    print(f"{'Gate 2 Check (' + mode_lbl + ')':<42} | {'Measured Result':<54} | {'Status'}")
     print("-" * 108)
     all_ok = True
     for name, detail, ok in checks:

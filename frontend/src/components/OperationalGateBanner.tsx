@@ -70,7 +70,7 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
             Mondrian Conformal Set C(x, s)
           </span>
           <span className="font-mono-tabular rounded border border-zinc-700/70 bg-[#18181B] px-1.5 py-0.5 text-[10px] text-zinc-300">
-            90% GUARANTEED COVERAGE · |C|={csetLabels.length}
+            90% NOMINAL TARGET (88.6% EMPIRICAL FLOOR) · |C|={csetLabels.length}
           </span>
         </div>
 

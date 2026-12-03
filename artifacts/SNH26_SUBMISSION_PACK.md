@@ -5,8 +5,8 @@
 ---
 
 ## Slide 01 — Basic Information
-- **Full Name:** `<Participant Full Name>`
-- **Registration ID:** `<SNH'26 Registration ID>`
+- **Full Name:** `Purab Sen`
+- **Registration ID:** `[FILL FROM SNH CONFIRMATION EMAIL]`
 - **Project ID:** `SNH-AI-04`
 - **Track:** `AI Track — Missing-Sensor Multimodal Intelligence`
 - **Project Title:** **SenseFusion: Epistemic Shield**
@@ -37,12 +37,12 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 
 | AI Checklist Item | Measured Implementation Detail |
 | :--- | :--- |
-| **Models Used** | Custom `DECFNetwork` (`179,081` params) + Ridge Cross-Modal Sentinel (4 modalities × 7 subsets) + On-Demand `EpistemicNarrator` (`gemini-2.5-flash` / `rule-grounded-v1`) |
+| **Models Used** | Custom `DECFNetwork` (`179,081` params) + `ModDropMLP` & `NaiveEarlyFusion` baselines + Ridge Cross-Modal Sentinel (4 modalities × 7 subsets) + On-Demand `EpistemicNarrator` (`gemini-2.5-flash` / `rule-grounded-v1`) |
 | **Model / Provider** | Local PyTorch (`cuda`) + Optional Google GenAI SDK (`google-genai`) |
 | **Datasets** | `CoupledEnvironmentSimulator` (`PHYSICS_SEED=42`, hash `fa46d4f6d43a...`): 4 modalities × 6 features (24D), 5 classes, `4000` train / `800` val / `1500` cal / `1500` test |
-| **Training Details** | `45` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `51.06s` |
+| **Training Details** | `45` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `33.505s` |
 | **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `384.33` prompt + `212.0` output = `596.33` total tokens (`mode=deterministic_fallback`) |
-| **End-to-End Latency** | Pipeline CPU `p50=2.764 ms`, `p95=3.013 ms` (mean `2.862 ms/frame`) |
+| **End-to-End Latency** | Pipeline CPU `p50=1.851 ms`, `p95=2.053 ms` (mean `1.924 ms/frame`) |
 | **GPU & VRAM** | `NVIDIA GeForce RTX 3050 4GB Laptop GPU` (`PyTorch 2.14.0+cu130`), peak allocated memory `45.83 MB` |
 | **Multimodal Pipeline** | 4 residual encoders $\to$ 4-token MBT bottleneck $\to$ heteroscedastic reconstructors $\to$ per-modality + global Dirichlet heads $\to$ exact Dempster-Shafer fusion $\to$ 15-subset Mondrian CP |
 
@@ -50,37 +50,37 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 
 | Scenario | Operational Gate | Prompt Tokens | Output Tokens | Total Tokens | Latency | Execution Mode |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| `S1_FULL_SENSORS_NOMINAL` | `AUTONOMOUS` | 367 | 189 | 556 | 0.113 ms | `deterministic_fallback` |
-| `S2_CAMERA_OCCLUDED_AUDIO_NOISY` | `INFERRED_ADVISORY` | 397 | 233 | 630 | 0.123 ms | `deterministic_fallback` |
-| `S3_POST_OUTAGE_DRIFT_RECOVERY` | `INFERRED_ADVISORY` | 389 | 214 | 603 | 0.117 ms | `deterministic_fallback` |
+| `S1_FULL_SENSORS_NOMINAL` | `AUTONOMOUS` | 367 | 189 | 556 | 0.092 ms | `deterministic_fallback` |
+| `S2_CAMERA_OCCLUDED_AUDIO_NOISY` | `INFERRED_ADVISORY` | 397 | 233 | 630 | 0.111 ms | `deterministic_fallback` |
+| `S3_POST_OUTAGE_DRIFT_RECOVERY` | `INFERRED_ADVISORY` | 389 | 214 | 603 | 0.088 ms | `deterministic_fallback` |
 
 ### 15-Subset Ablation Matrix (`N=1500` test samples)
 
-| Subset | Active | DECF Acc | Naive Acc | DECF Cov | Marginal Cov | Avg \|C\| | Mean Vacuity |
-| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `V+A+I+P` (`1111`) | 4 | 95.0% | 96.9% | 95.0% | 95.0% | 1.00 | 0.0030 |
-| `V+A+I` (`1110`) | 3 | 94.7% | 91.4% | 94.7% | 94.7% | 1.00 | 0.0080 |
-| `V+A+P` (`1101`) | 3 | 94.9% | 77.7% | 94.9% | 94.9% | 1.00 | 0.0070 |
-| `V+I+P` (`1011`) | 3 | 94.5% | 64.0% | 94.5% | 94.5% | 1.00 | 0.0088 |
-| `A+I+P` (`0111`) | 3 | 93.9% | 73.3% | 93.9% | 93.9% | 1.00 | 0.0122 |
-| `V+A` (`1100`) | 2 | 94.2% | 69.9% | 94.2% | 94.2% | 1.00 | 0.0227 |
-| `V+I` (`1010`) | 2 | 94.3% | 54.2% | 94.3% | 94.3% | 1.00 | 0.0283 |
-| `V+P` (`1001`) | 2 | 93.9% | 62.4% | 93.9% | 93.9% | 1.00 | 0.0244 |
-| `A+I` (`0110`) | 2 | 92.6% | 59.3% | 92.6% | 92.6% | 1.00 | 0.0403 |
-| `A+P` (`0101`) | 2 | 92.5% | 51.9% | 92.5% | 92.5% | 1.00 | 0.0348 |
-| `I+P` (`0011`) | 2 | 92.4% | 49.3% | 92.4% | 92.4% | 1.00 | 0.0408 |
-| `V` (`1000`) | 1 | 93.1% | 50.8% | 93.1% | 93.1% | 1.00 | 0.1068 |
-| `A` (`0100`) | 1 | 85.9% | 26.7% | 88.6% | 85.9% | 1.05 | 0.1454 |
-| `I` (`0010`) | 1 | 83.5% | 31.1% | 90.0% | 83.5% | 1.21 | 0.1733 |
-| `P` (`0001`) | 1 | 88.3% | 45.1% | 89.0% | 88.3% | 1.02 | 0.1444 |
+| Subset | Active | DECF Acc | ModDrop MLP | Naive Acc | DECF Cov | Marginal Cov | Avg \|C\| | Mean Vacuity |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `V+A+I+P` (`1111`) | 4 | 95.0% | 95.5% | 96.9% | 95.0% | 95.0% | 1.00 | 0.0030 |
+| `V+A+I` (`1110`) | 3 | 94.7% | 95.1% | 91.4% | 94.7% | 94.7% | 1.00 | 0.0080 |
+| `V+A+P` (`1101`) | 3 | 94.9% | 94.7% | 77.7% | 94.9% | 94.9% | 1.00 | 0.0070 |
+| `V+I+P` (`1011`) | 3 | 94.5% | 95.3% | 64.0% | 94.5% | 94.5% | 1.00 | 0.0088 |
+| `A+I+P` (`0111`) | 3 | 93.9% | 93.9% | 73.3% | 93.9% | 93.9% | 1.00 | 0.0122 |
+| `V+A` (`1100`) | 2 | 94.2% | 94.0% | 69.9% | 94.2% | 94.2% | 1.00 | 0.0227 |
+| `V+I` (`1010`) | 2 | 94.3% | 94.1% | 54.2% | 94.3% | 94.3% | 1.00 | 0.0283 |
+| `V+P` (`1001`) | 2 | 93.9% | 94.5% | 62.4% | 93.9% | 93.9% | 1.00 | 0.0244 |
+| `A+I` (`0110`) | 2 | 92.6% | 92.9% | 59.3% | 92.6% | 92.6% | 1.00 | 0.0403 |
+| `A+P` (`0101`) | 2 | 92.5% | 92.1% | 51.9% | 92.5% | 92.5% | 1.00 | 0.0348 |
+| `I+P` (`0011`) | 2 | 92.4% | 92.3% | 49.3% | 92.4% | 92.4% | 1.00 | 0.0408 |
+| `V` (`1000`) | 1 | 93.1% | 92.2% | 50.8% | 93.1% | 93.1% | 1.00 | 0.1068 |
+| `A` (`0100`) | 1 | 85.9% | 86.7% | 26.7% | 88.6% | 85.9% | 1.05 | 0.1454 |
+| `I` (`0010`) | 1 | 83.5% | 83.5% | 31.1% | 90.0% | 83.5% | 1.21 | 0.1733 |
+| `P` (`0001`) | 1 | 88.3% | 88.1% | 45.1% | 89.0% | 88.3% | 1.02 | 0.1444 |
 
 ---
 
 ## Slide 05 — Impact & 5-Minute Demo Flow
 
 ### Key Quantitative Wins
-- **Partial-Modality Resilience:** `92.04%` mean partial-modality accuracy vs. `57.65%` Naive Early Fusion (**+34.40 pp**).
-- **15-Subset Coverage Guarantee:** `92.91%` mean coverage, `88.60%` worst-case subset floor (vs. `83.47%` Marginal Split-CP), full-vs-partial gap `2.24%`.
+- **Partial-Modality Resilience:** `92.04%` mean partial-modality accuracy vs. `57.65%` Naive Early Fusion (**+34.40 pp**); matched-capacity `ModDrop MLP` scores `92.11%` (`87.65%` 1-sensor) without cross-modal reconstruction, Mondrian conformal sets, or recalibration.
+- **15-Subset Coverage Target & Empirical Floor:** `92.91%` mean coverage (90% nominal target), `88.60%` worst-case subset floor (vs. `83.47%` Marginal Split-CP), full-vs-partial gap `2.24%`.
 - **Cross-Modal Reconstruction:** `0.3141` RMSE vs. `1.0073` zero-impute (**-68.82%**), `89.05%` 90%-interval coverage ($r=0.3922$).
 - **Monotonic Epistemic Vacuity:** $u(4)=0.0030 < u(3)=0.0090 < u(2)=0.0319 < u(1)=0.1425$; missing sensor exact $u^{(m)}=1.000$ (`max_err=0.0`).
 - **3-Stage Recalibration Handshake:** Cuts post-outage bias error by **-82.78%** and re-entry max step jump by **-83.07%**.
@@ -91,10 +91,10 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 - **2:15 – 3:15 | 3-Stage Recalibration Handshake:** Trigger recovery with `+1.5σ` post-outage bias; walk through `QUARANTINE -> BIAS AUDIT -> TRUST RAMP -> OBSERVED` with cyan shrinking bands.
 - **3:15 – 4:05 | Live Browser Webcam Test:** Enable **Live Edge**, anchor 15 room baseline frames, cover the webcam with a hand (or click `Sim Occlusion`), and watch real-time `AI-INFERRED` reconstruction from surviving channels.
 - **4:05 – 4:45 | 15-Subset Ablation & LLM Operator Brief:** Open **15-Subset Benchmarks** tab and **Operator Brief** slide-over drawer showing strictly separated `Directly Observed Facts` vs. `AI-Inferred Estimates`.
-- **4:45 – 5:00 | Takeaways:** Formal 90% coverage across all 15 modality subsets, 0 LLM tokens/frame in perception, 3.01 ms p95 latency.
+- **4:45 – 5:00 | Takeaways:** 90% nominal coverage (`88.6%` empirical floor) across all 15 modality subsets, 0 LLM tokens/frame in perception, `2.05 ms` p95 latency.
 
 ---
 
 ## Mandatory SNH'26 AI & Third-Party Disclosure
 - **Open-Source Frameworks & Libraries:** PyTorch (`2.14.0+cu130`), NumPy, SciPy, scikit-learn, Pydantic v2, FastAPI, Uvicorn, WebSockets, OpenCV (`opencv-python-headless`), Next.js, React, Tailwind CSS, Google GenAI SDK (`google-genai`).
-- **AI-Assisted Development Disclosure:** System architecture synthesis, implementation scaffolding, and verification scripting were accelerated using Gemini / Antigravity coding agents; all physics models, DECF network weights, conformal calibration quantiles, and benchmark metrics were executed, trained, and verified locally on real code and test suites (`37/37` unit/integration tests + Gate 1–6 checks).
+- **AI-Assisted Development Disclosure:** System architecture synthesis, implementation scaffolding, and verification scripting were accelerated using Gemini / Antigravity coding agents alongside an independent Claude pre-submission code audit; all physics models, DECF network weights, conformal calibration quantiles, and benchmark metrics were executed, trained, and verified locally on real code and test suites (full pytest suite + Gate 1–6 verification).

@@ -69,3 +69,46 @@ def test_live_adapter_calibration_and_occlusion_detection() -> None:
     res_mute = pipe.process_frame(adapter.adapt(vision=vis_ok, audio=None))
     assert res_mute.detected_faults["audio"] == FaultType.HARD_DROPOUT
     assert res_mute.reconstructions["audio"].origin == DataOrigin.AI_INFERRED
+
+
+def test_live_adapter_voice_band_deadzone_allows_normal_speech() -> None:
+    adapter = LiveEdgeAdapter(baseline_frames=15, stats_path=ARTIFACTS_DIR / "dataset_stats.json")
+    pipe = SenseFusionPipeline.from_artifacts(ARTIFACTS_DIR, device="cpu")
+    rng = np.random.default_rng(123)
+
+    # 15 quiet-room baseline frames (~46 dB)
+    vis_ok = [1.5, 0.14, 124.0, 0.22, 0.05, 4.1]
+    for _ in range(15):
+        aud_quiet = [46.0 + rng.normal(0, 0.4), 0.28, 0.30, 0.08, 650.0, 0.09]
+        pipe.process_frame(adapter.adapt(vision=vis_ok, audio=aud_quiet))
+
+    assert adapter.is_calibrated
+
+    # Simulate normal speaking bursts (+14 to +20 dB, elevated mid_speech_energy)
+    for step in range(25):
+        speaking = (step % 4) in (1, 2)
+        aud_speech = [
+            (63.0 if speaking else 47.0) + rng.normal(0, 1.0),
+            0.25,
+            0.55 if speaking else 0.30,
+            0.10,
+            1150.0 if speaking else 680.0,
+            0.14 if speaking else 0.09,
+        ]
+        res = pipe.process_frame(adapter.adapt(vision=vis_ok, audio=aud_speech))
+        assert res.sensor_statuses["audio"] == SensorStatus.OBSERVED
+        assert res.reliability_weights["audio"] >= 0.85
+
+    # Sustained harsh clipping / static still triggers fault cleanly
+    flagged = False
+    for _ in range(5):
+        aud_static = [84.0, 0.33, 0.20, 0.55, 3400.0, 0.46]
+        res_st = pipe.process_frame(adapter.adapt(vision=vis_ok, audio=aud_static))
+        if res_st.sensor_statuses["audio"] in (SensorStatus.DEGRADED, SensorStatus.MISSING):
+            flagged = True
+    assert flagged
+
+    # Muted mic -> HARD_DROPOUT & AI_INFERRED
+    res_mute = pipe.process_frame(adapter.adapt(vision=vis_ok, audio=None))
+    assert res_mute.detected_faults["audio"] == FaultType.HARD_DROPOUT
+    assert res_mute.reconstructions["audio"].origin == DataOrigin.AI_INFERRED

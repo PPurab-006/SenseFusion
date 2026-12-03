@@ -277,7 +277,9 @@ def _generate_submission_pack(
 
     subset_rows = "\n".join(
         f"| `{SUBSET_LABELS.get(k, k)}` (`{k}`) | {v['active_sensors']} | "
-        f"{v['decf_accuracy']*100:.1f}% | {v['naive_accuracy']*100:.1f}% | "
+        f"{v['decf_accuracy']*100:.1f}% | "
+        f"{v.get('moddrop_mlp_accuracy', 0.0)*100:.1f}% | "
+        f"{v['naive_accuracy']*100:.1f}% | "
         f"{v['decf_coverage']*100:.1f}% | {v['marginal_cp_coverage']*100:.1f}% | "
         f"{v['decf_avg_set_size']:.2f} | {v['mean_vacuity']:.4f} |"
         for k, v in sorted(
@@ -293,8 +295,8 @@ def _generate_submission_pack(
 ---
 
 ## Slide 01 — Basic Information
-- **Full Name:** `<Participant Full Name>`
-- **Registration ID:** `<SNH'26 Registration ID>`
+- **Full Name:** `Purab Sen`
+- **Registration ID:** `[FILL FROM SNH CONFIRMATION EMAIL]`
 - **Project ID:** `SNH-AI-04`
 - **Track:** `AI Track — Missing-Sensor Multimodal Intelligence`
 - **Project Title:** **SenseFusion: Epistemic Shield**
@@ -325,7 +327,7 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 
 | AI Checklist Item | Measured Implementation Detail |
 | :--- | :--- |
-| **Models Used** | Custom `DECFNetwork` (`{telem['param_count']:,}` params) + Ridge Cross-Modal Sentinel ({len(sentinel_cal['predictors'])} modalities × 7 subsets) + On-Demand `EpistemicNarrator` (`gemini-2.5-flash` / `rule-grounded-v1`) |
+| **Models Used** | Custom `DECFNetwork` (`{telem['param_count']:,}` params) + `ModDropMLP` & `NaiveEarlyFusion` baselines + Ridge Cross-Modal Sentinel ({len(sentinel_cal['predictors'])} modalities × 7 subsets) + On-Demand `EpistemicNarrator` (`gemini-2.5-flash` / `rule-grounded-v1`) |
 | **Model / Provider** | Local PyTorch (`{telem['device']}`) + Optional Google GenAI SDK (`google-genai`) |
 | **Datasets** | `CoupledEnvironmentSimulator` (`PHYSICS_SEED={stats['physics_seed']}`, hash `{stats['physics_hash'][:12]}...`): 4 modalities × 6 features (24D), 5 classes, `{stats['n_train']}` train / `{stats['n_val']}` val / `{stats['n_cal']}` cal / `{stats['n_test']}` test |
 | **Training Details** | `{telem['epochs']}` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `{telem['training_time_sec']}s` |
@@ -342,8 +344,8 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 
 ### 15-Subset Ablation Matrix (`N={stats['n_test']}` test samples)
 
-| Subset | Active | DECF Acc | Naive Acc | DECF Cov | Marginal Cov | Avg \\|C\\| | Mean Vacuity |
-| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Subset | Active | DECF Acc | ModDrop MLP | Naive Acc | DECF Cov | Marginal Cov | Avg \\|C\\| | Mean Vacuity |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {subset_rows}
 
 ---
@@ -351,8 +353,8 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 ## Slide 05 — Impact & 5-Minute Demo Flow
 
 ### Key Quantitative Wins
-- **Partial-Modality Resilience:** `{summary['decf_mean_partial_accuracy']*100:.2f}%` mean partial-modality accuracy vs. `{summary['naive_mean_partial_accuracy']*100:.2f}%` Naive Early Fusion (**+{summary['partial_accuracy_gain_pp']:.2f} pp**).
-- **15-Subset Coverage Guarantee:** `{summary['marginal_15subset_coverage']*100:.2f}%` mean coverage, `{summary['min_subset_coverage']*100:.2f}%` worst-case subset floor (vs. `{marg_worst*100:.2f}%` Marginal Split-CP), full-vs-partial gap `{summary['decf_full_vs_partial_gap']*100:.2f}%`.
+- **Partial-Modality Resilience:** `{summary['decf_mean_partial_accuracy']*100:.2f}%` mean partial-modality accuracy vs. `{summary['naive_mean_partial_accuracy']*100:.2f}%` Naive Early Fusion (**+{summary['partial_accuracy_gain_pp']:.2f} pp**); matched-capacity `ModDrop MLP` scores `{summary.get('moddrop_mlp_partial_accuracy', 0.0)*100:.2f}%` (`{summary.get('moddrop_mlp_1sensor_accuracy', 0.0)*100:.2f}%` 1-sensor) without cross-modal reconstruction, Mondrian conformal sets, or recalibration.
+- **15-Subset Coverage Target & Empirical Floor:** `{summary['marginal_15subset_coverage']*100:.2f}%` mean coverage (90% nominal target), `{summary['min_subset_coverage']*100:.2f}%` worst-case subset floor (vs. `{marg_worst*100:.2f}%` Marginal Split-CP), full-vs-partial gap `{summary['decf_full_vs_partial_gap']*100:.2f}%`.
 - **Cross-Modal Reconstruction:** `{recon['mean_decf_rmse']:.4f}` RMSE vs. `{recon['mean_zero_impute_rmse']:.4f}` zero-impute (**-{recon['overall_rmse_reduction_pct']:.2f}%**), `{recon['overall_interval_90_coverage']*100:.2f}%` 90%-interval coverage ($r={recon['overall_error_sigma_pearson_r']:.4f}$).
 - **Monotonic Epistemic Vacuity:** $u(4)={vac['4']:.4f} < u(3)={vac['3']:.4f} < u(2)={vac['2']:.4f} < u(1)={vac['1']:.4f}$; missing sensor exact $u^{{(m)}}=1.000$ (`max_err={summary['missing_modality_vacuity_max_error']}`).
 - **3-Stage Recalibration Handshake:** Cuts post-outage bias error by **-{recal['post_recovery_bias_reduction_pct']:.2f}%** and re-entry max step jump by **-{recal['step_jump_reduction_pct']:.2f}%**.
@@ -363,13 +365,13 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 - **2:15 – 3:15 | 3-Stage Recalibration Handshake:** Trigger recovery with `+1.5σ` post-outage bias; walk through `QUARANTINE -> BIAS AUDIT -> TRUST RAMP -> OBSERVED` with cyan shrinking bands.
 - **3:15 – 4:05 | Live Browser Webcam Test:** Enable **Live Edge**, anchor 15 room baseline frames, cover the webcam with a hand (or click `Sim Occlusion`), and watch real-time `AI-INFERRED` reconstruction from surviving channels.
 - **4:05 – 4:45 | 15-Subset Ablation & LLM Operator Brief:** Open **15-Subset Benchmarks** tab and **Operator Brief** slide-over drawer showing strictly separated `Directly Observed Facts` vs. `AI-Inferred Estimates`.
-- **4:45 – 5:00 | Takeaways:** Formal 90% coverage across all 15 modality subsets, 0 LLM tokens/frame in perception, 3.01 ms p95 latency.
+- **4:45 – 5:00 | Takeaways:** 90% nominal coverage (`{summary['min_subset_coverage']*100:.1f}%` empirical floor) across all 15 modality subsets, 0 LLM tokens/frame in perception, `{lat['p95_latency_ms']:.2f} ms` p95 latency.
 
 ---
 
 ## Mandatory SNH'26 AI & Third-Party Disclosure
 - **Open-Source Frameworks & Libraries:** PyTorch (`{telem['pytorch_version']}`), NumPy, SciPy, scikit-learn, Pydantic v2, FastAPI, Uvicorn, WebSockets, OpenCV (`opencv-python-headless`), Next.js, React, Tailwind CSS, Google GenAI SDK (`google-genai`).
-- **AI-Assisted Development Disclosure:** System architecture synthesis, implementation scaffolding, and verification scripting were accelerated using Gemini / Antigravity coding agents; all physics models, DECF network weights, conformal calibration quantiles, and benchmark metrics were executed, trained, and verified locally on real code and test suites (`37/37` unit/integration tests + Gate 1–6 checks).
+- **AI-Assisted Development Disclosure:** System architecture synthesis, implementation scaffolding, and verification scripting were accelerated using Gemini / Antigravity coding agents alongside an independent Claude pre-submission code audit; all physics models, DECF network weights, conformal calibration quantiles, and benchmark metrics were executed, trained, and verified locally on real code and test suites (full pytest suite + Gate 1–6 verification).
 """
 
 

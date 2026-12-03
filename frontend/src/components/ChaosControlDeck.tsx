@@ -46,7 +46,12 @@ export function ChaosControlDeck({
 
   const activeByMod = new Map<ModalityName, FaultSpec>();
   for (const f of activeFaults) {
-    activeByMod.set(f.modality, f);
+    const isCurrentlyFiring =
+      f.start_step <= streamState.step &&
+      (f.end_step === null || streamState.step <= f.end_step);
+    if (isCurrentlyFiring) {
+      activeByMod.set(f.modality, f);
+    }
   }
 
   const activeScenarioMeta = scenarios.find((s) => s.id === streamState.scenario);
