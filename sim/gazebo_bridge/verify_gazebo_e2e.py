@@ -161,7 +161,7 @@ def _wait_condition(fn, timeout_s: float = 15.0, poll_s: float = 0.25, desc: str
 def main() -> int:
     parser = argparse.ArgumentParser(description="Live Gazebo + Backend + UI + Playwright E2E Verification")
     parser.add_argument("--api-port", type=int, default=8000)
-    parser.add_argument("--web-port", type=int, default=3000)
+    parser.add_argument("--web-port", type=int, default=8008)
     args = parser.parse_args()
 
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)

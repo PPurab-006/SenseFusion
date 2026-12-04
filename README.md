@@ -73,7 +73,7 @@ See [LIMITATIONS.md](LIMITATIONS.md) for documented boundaries (synthetic couple
 cd sensefusion
 ./run.sh
 ```
-- **Cockpit UI:** `http://localhost:3000`
+- **Cockpit UI:** `http://localhost:8008`
 - **FastAPI Docs:** `http://127.0.0.1:8000/docs`
 - Development reload mode: `./run.sh --dev`
 - Custom ports: `./run.sh --port-api 8014 --port-web 3014`

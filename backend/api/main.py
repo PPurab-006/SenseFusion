@@ -55,10 +55,10 @@ def create_app(artifacts_dir: Optional[Path] = None) -> FastAPI:
     app.state.artifacts_dir = artifacts_dir or get_artifacts_dir()
 
     default_origins = [
+        "http://localhost:8008",
+        "http://127.0.0.1:8008",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
     ]
     extra_origins = [
         o.strip()

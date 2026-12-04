@@ -11,7 +11,7 @@ SCRIPTED_DEMO=false
 MOCK_MODE=false
 OPEN_VIEWER=false
 BACKEND_URL="http://127.0.0.1:8000"
-WEB_URL="http://127.0.0.1:3000"
+WEB_URL="http://127.0.0.1:8008"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

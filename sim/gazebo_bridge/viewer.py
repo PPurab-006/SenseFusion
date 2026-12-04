@@ -34,7 +34,7 @@ INIT_BLOCK_LIVE_INPUT_JS = """
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="SenseFusion Read-Only Gazebo Cockpit Viewer")
-    parser.add_argument("--url", default="http://127.0.0.1:3000", help="Cockpit Next.js URL")
+    parser.add_argument("--url", default="http://127.0.0.1:8008", help="Cockpit Next.js URL")
     args = parser.parse_args(argv)
 
     from playwright.sync_api import sync_playwright

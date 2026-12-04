@@ -6,7 +6,7 @@ cd "$SCRIPT_DIR"
 
 DEV_MODE=false
 PORT_API=8000
-PORT_WEB=3000
+PORT_WEB=8008
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -23,12 +23,12 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      echo "Usage: ./run.sh [--dev] [--port-api 8000] [--port-web 3000]"
+      echo "Usage: ./run.sh [--dev] [--port-api 8000] [--port-web 8008]"
       exit 0
       ;;
     *)
       echo "Unknown option: $1" >&2
-      echo "Usage: ./run.sh [--dev] [--port-api 8000] [--port-web 3000]" >&2
+      echo "Usage: ./run.sh [--dev] [--port-api 8000] [--port-web 8008]" >&2
       exit 1
       ;;
   esac
