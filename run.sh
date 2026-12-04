@@ -56,6 +56,9 @@ if [[ -f "$SCRIPT_DIR/.env" ]]; then
   set +a
 fi
 
+export NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
+export no_proxy="${no_proxy:+$no_proxy,}127.0.0.1,localhost"
+
 if [[ ! -f "$SCRIPT_DIR/artifacts/decf_model.pt" ]]; then
   echo "[SenseFusion] artifacts/decf_model.pt not found — training DECF model..."
   "$PYTHON_BIN" -m backend.core.train
@@ -158,8 +161,9 @@ for _ in $(seq 1 80); do
   if "$PYTHON_BIN" - "$PORT_API" <<'PY'
 import sys, urllib.request
 port = int(sys.argv[1])
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 try:
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=0.5) as r:
+    with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=0.5) as r:
         sys.exit(0 if r.status == 200 else 1)
 except Exception:
     sys.exit(1)
