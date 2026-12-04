@@ -175,6 +175,62 @@ class StreamManager:
         self._loop_task: Optional[asyncio.Task[None]] = None
         self._stop_event = asyncio.Event()
 
+    async def switch_model_domain(self, domain: str) -> StreamState:
+        """Hot-swap active DECF model domain between STREET_HAZARD and DRONE_GAZEBO."""
+        from backend.core.config import ROOT_DIR
+
+        if domain == "DRONE_GAZEBO":
+            target_dir = ROOT_DIR / "sim" / "gazebo_bridge" / "artifacts_drone"
+        elif domain == "STREET_HAZARD":
+            target_dir = ROOT_DIR / "artifacts"
+        else:
+            raise ValueError(f"Unsupported domain: {domain}")
+
+        if not (target_dir / "decf_model.pt").exists():
+            raise ValueError(f"Model checkpoint not found in {target_dir}")
+
+        async with self._lock:
+            self.artifacts_dir = target_dir
+            self.pipeline = SenseFusionPipeline.from_artifacts(
+                self.artifacts_dir,
+                device=str(self.pipeline.device),
+            )
+            self.live_adapter = LiveEdgeAdapter(stats_path=self.artifacts_dir / "dataset_stats.json")
+
+            bench_path = self.artifacts_dir / "benchmark_results.json"
+            cov_floor = 88.6
+            if bench_path.exists():
+                try:
+                    bench_raw = json.loads(bench_path.read_text(encoding="utf-8"))
+                    min_cov = bench_raw.get("ablation", {}).get("summary", {}).get("min_subset_coverage")
+                    if min_cov is not None:
+                        cov_floor = round(float(min_cov) * 100.0, 1)
+                except Exception:
+                    pass
+            self.coverage_floor_pct = cov_floor
+            self.coverage_nominal_pct = round((1.0 - float(self.pipeline.conformal.alpha)) * 100.0, 1)
+
+            if self.pipeline.domain_name == "DRONE_GAZEBO":
+                self.injector = ChaosFaultInjector(
+                    [],
+                    channel_scales=self.pipeline.std_by_mod,
+                    channel_centers=self.pipeline.mean_by_mod,
+                )
+            else:
+                self.injector = ChaosFaultInjector([])
+
+            self.history.clear()
+            self.step = 0
+            self._live_step_counter = 0
+            self._last_packet = None
+            self._frame_iter = self._build_episode_iter()
+            self._append_event(
+                "domain_switch",
+                None,
+                f"Switched active model domain to {self.pipeline.domain_name}.",
+            )
+            return self.get_stream_state()
+
     def _scenario_faults(self, scenario_id: str) -> list[FaultSpec]:
         if scenario_id == "camera_occlusion_recovery":
             return scenario_camera_occlusion_and_recovery()

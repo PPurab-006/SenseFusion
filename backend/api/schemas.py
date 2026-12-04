@@ -188,3 +188,7 @@ class ScenarioMetadata(BaseModel):
     description: str
     fault_timeline: list[dict[str, Any]]
     demo_talking_points: list[str]
+
+
+class SwitchDomainRequest(BaseModel):
+    domain: Literal["STREET_HAZARD", "DRONE_GAZEBO"]

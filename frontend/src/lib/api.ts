@@ -130,3 +130,13 @@ export function requestIncidentBrief(
     body: JSON.stringify(scenario ? { scenario } : {}),
   });
 }
+
+
+export function switchModelDomain(
+  domain: "STREET_HAZARD" | "DRONE_GAZEBO"
+): Promise<StreamState> {
+  return requestJson<StreamState>("/api/model/domain", {
+    method: "POST",
+    body: JSON.stringify({ domain }),
+  });
+}

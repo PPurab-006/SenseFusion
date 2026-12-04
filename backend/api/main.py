@@ -22,6 +22,7 @@ from backend.api.schemas import (
     StreamControlRequest,
     StreamPacket,
     StreamState,
+    SwitchDomainRequest,
 )
 from backend.api.stream_manager import SCENARIOS, StreamManager
 from backend.core.config import ARTIFACTS_DIR, get_artifacts_dir
@@ -139,6 +140,14 @@ def create_app(artifacts_dir: Optional[Path] = None) -> FastAPI:
         mgr = _mgr(request)
         try:
             return await mgr.apply_control(body)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/model/domain", response_model=StreamState)
+    async def switch_model_domain(request: Request, body: SwitchDomainRequest) -> StreamState:
+        mgr = _mgr(request)
+        try:
+            return await mgr.switch_model_domain(body.domain)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

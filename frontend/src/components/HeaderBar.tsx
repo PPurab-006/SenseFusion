@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { switchModelDomain } from "@/lib/api";
 import type { ScenarioMetadata, StreamState } from "@/lib/types";
 
 export type CockpitViewTab = "cockpit" | "benchmarks";
@@ -91,16 +92,27 @@ export function HeaderBar({
             SOURCE: {sourceLabel}
           </span>
 
-          <span
+          <select
             data-testid="badge-model-domain"
-            className={`font-mono-tabular hidden items-center rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide md:inline-flex ${
+            aria-label="Active model domain"
+            value={modelDomain === "DRONE_GAZEBO" ? "DRONE_GAZEBO" : "STREET_HAZARD"}
+            onChange={(e) => {
+              const next = e.target.value as "STREET_HAZARD" | "DRONE_GAZEBO";
+              void switchModelDomain(next);
+            }}
+            className={`font-mono-tabular cursor-pointer rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide outline-none transition-colors ${
               modelDomain === "DRONE_GAZEBO"
-                ? "border-indigo-500/45 bg-indigo-500/10 text-indigo-300"
-                : "border-white/[0.08] bg-[#121215] text-zinc-300"
+                ? "border-indigo-500/45 bg-indigo-500/10 text-indigo-300 hover:border-indigo-400/70"
+                : "border-white/[0.08] bg-[#121215] text-zinc-300 hover:border-white/[0.2]"
             }`}
           >
-            MODEL: {modelDomain}
-          </span>
+            <option value="STREET_HAZARD" className="bg-[#121215] text-zinc-200">
+              MODEL: STREET_HAZARD
+            </option>
+            <option value="DRONE_GAZEBO" className="bg-[#121215] text-indigo-200">
+              MODEL: DRONE_GAZEBO
+            </option>
+          </select>
 
           {/* Compact Mobile Nav Fallback (< lg screens) */}
           <div className="flex items-center gap-1 rounded border border-white/[0.08] bg-[#0C0C0E] p-0.5 lg:hidden">
