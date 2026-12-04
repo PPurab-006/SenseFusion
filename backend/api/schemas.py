@@ -191,4 +191,4 @@ class ScenarioMetadata(BaseModel):
 
 
 class SwitchDomainRequest(BaseModel):
-    domain: Literal["STREET_HAZARD", "DRONE_GAZEBO"]
+    domain: str
