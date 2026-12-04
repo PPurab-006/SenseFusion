@@ -19,6 +19,7 @@ import { useSenseFusionStream } from "@/lib/useSenseFusionStream";
 export default function SenseFusionCockpitPage() {
   const [activeTab, setActiveTab] = useState<CockpitViewTab>("cockpit");
   const [briefOpen, setBriefOpen] = useState(false);
+  const [domainNotice, setDomainNotice] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const chaosDeckRef = useRef<HTMLDivElement | null>(null);
 
@@ -110,7 +111,32 @@ export default function SenseFusionCockpitPage() {
           onSelectSpeed={(sp) => void setSpeed(sp)}
           onToggleLiveEdge={() => void handleToggleLiveEdge()}
           onOpenBrief={() => setBriefOpen(true)}
+          onDomainNotice={setDomainNotice}
         />
+
+        {(domainNotice ||
+          (streamState.active_model_domain === "DRONE_GAZEBO" &&
+            streamState.gazebo_connected === false)) && (
+          <div
+            role="status"
+            data-testid="gazebo-status-banner"
+            className="flex items-center justify-between gap-3 border-b border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200"
+          >
+            <span className="font-mono-tabular">
+              {domainNotice ??
+                "Gazebo instance killed. To audit drone, please restart the Gazebo instance (./sim/gazebo_bridge/run_gazebo_demo.sh) or switch back to STREET_HAZARD."}
+            </span>
+            {domainNotice && (
+              <button
+                type="button"
+                onClick={() => setDomainNotice(null)}
+                className="rounded px-2 py-0.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20"
+              >
+                Dismiss
+              </button>
+            )}
+          </div>
+        )}
 
         <main className="mx-auto flex w-full max-w-[1520px] flex-1 flex-col gap-4 px-4 py-4 md:px-6 md:py-5">
           {error && (

@@ -114,6 +114,7 @@ export interface StreamState {
   class_names?: string[];
   coverage_floor_pct?: number;
   coverage_nominal_pct?: number;
+  gazebo_connected?: boolean;
 }
 
 export interface StreamPacket {

@@ -19,6 +19,7 @@ interface HeaderBarProps {
   onSelectSpeed: (speed: number) => void;
   onToggleLiveEdge: () => void;
   onOpenBrief: () => void;
+  onDomainNotice?: (msg: string | null) => void;
 }
 
 const SPEED_OPTIONS = [0.5, 1.0, 2.0];
@@ -36,6 +37,7 @@ export function HeaderBar({
   onSelectSpeed,
   onToggleLiveEdge,
   onOpenBrief,
+  onDomainNotice,
 }: HeaderBarProps) {
   const isLiveEdge = streamState.mode === "LIVE_EDGE";
   const activeSource =
@@ -98,7 +100,16 @@ export function HeaderBar({
             value={modelDomain === "DRONE_GAZEBO" ? "DRONE_GAZEBO" : "STREET_HAZARD"}
             onChange={(e) => {
               const next = e.target.value as "STREET_HAZARD" | "DRONE_GAZEBO";
-              void switchModelDomain(next);
+              void (async () => {
+                try {
+                  onDomainNotice?.(null);
+                  await switchModelDomain(next);
+                } catch {
+                  onDomainNotice?.(
+                    "No Gazebo instance detected. Please start Gazebo using ./sim/gazebo_bridge/run_gazebo_demo.sh."
+                  );
+                }
+              })();
             }}
             className={`font-mono-tabular cursor-pointer rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide outline-none transition-colors ${
               modelDomain === "DRONE_GAZEBO"

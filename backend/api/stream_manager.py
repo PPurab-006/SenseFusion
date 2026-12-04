@@ -451,6 +451,7 @@ class StreamManager:
             class_names=list(self.pipeline.class_names),
             coverage_floor_pct=self.coverage_floor_pct,
             coverage_nominal_pct=self.coverage_nominal_pct,
+            gazebo_connected=(time.monotonic() - self._last_gazebo_ingest_t) <= 3.0,
         )
 
     def _build_packet(

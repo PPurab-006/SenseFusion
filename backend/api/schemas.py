@@ -64,6 +64,7 @@ class StreamState(BaseModel):
     class_names: list[str] = Field(default_factory=list)
     coverage_floor_pct: float = 88.6
     coverage_nominal_pct: float = 90.0
+    gazebo_connected: bool = False
 
 
 class StreamPacket(BaseModel):
