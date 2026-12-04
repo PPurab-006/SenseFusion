@@ -24,13 +24,13 @@ from backend.api.schemas import (
     StreamState,
 )
 from backend.api.stream_manager import SCENARIOS, StreamManager
-from backend.core.config import ARTIFACTS_DIR
+from backend.core.config import ARTIFACTS_DIR, get_artifacts_dir
 from backend.core.narrator import run_narrator_scenarios
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    art_dir = getattr(app.state, "artifacts_dir", ARTIFACTS_DIR)
+    art_dir = getattr(app.state, "artifacts_dir", get_artifacts_dir())
     manager = StreamManager(artifacts_dir=art_dir, device="cpu")
     app.state.stream_manager = manager
 
@@ -52,7 +52,7 @@ def create_app(artifacts_dir: Optional[Path] = None) -> FastAPI:
         description="Real-time Degradation-Aware Evidential Conformal Fusion (DECF) streaming backend.",
         lifespan=lifespan,
     )
-    app.state.artifacts_dir = artifacts_dir or ARTIFACTS_DIR
+    app.state.artifacts_dir = artifacts_dir or get_artifacts_dir()
 
     default_origins = [
         "http://localhost:3000",
@@ -68,6 +68,7 @@ def create_app(artifacts_dir: Optional[Path] = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=default_origins + extra_origins,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -194,7 +195,7 @@ def create_app(artifacts_dir: Optional[Path] = None) -> FastAPI:
                 payload = msg.get("payload", {})
                 if msg_type == "live_input":
                     live_req = LiveEdgeInput.model_validate(payload)
-                    await mgr.ingest_live_edge(live_req)
+                    await mgr.ingest_live_edge(live_req, from_ws=True)
                 elif msg_type == "control":
                     ctrl_req = StreamControlRequest.model_validate(payload)
                     state = await mgr.apply_control(ctrl_req)

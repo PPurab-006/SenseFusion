@@ -26,6 +26,16 @@ from sim.gazebo_bridge.features import (  # noqa: E402
     HoverAnchorCalibrator,
     SYNTHETIC_AUDIO_TAG,
 )
+from sim.gazebo_bridge.pilot import KinematicSlalomPilot  # noqa: E402
+
+DRONE_ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts_drone"
+DRONE_STATS_PATH = DRONE_ARTIFACTS_DIR / "dataset_stats.json"
+DEFAULT_MODALITY_ORIGINS: dict[str, str] = {
+    "vision": "GAZEBO CAMERA",
+    "audio": "SYNTHETIC ROTOR PROXY",
+    "imu": "GAZEBO IMU",
+    "proximity": "GAZEBO LIDAR",
+}
 
 
 class MockGazeboWorldGenerator:
@@ -166,11 +176,24 @@ class SenseFusionBridgeRunner:
         rate_hz: float = 10.0,
         scripted_demo: bool = False,
         on_packet_fn: Optional[Callable[[dict[str, Any], int, dict[str, Any]], None]] = None,
+        passthrough_raw: Optional[bool] = None,
     ) -> None:
         self.poster = poster
-        self.extractor = extractor or GazeboFeatureExtractor(nominal_dt=1.0 / max(1.0, rate_hz))
+        self.extractor = extractor or GazeboFeatureExtractor(
+            nominal_dt=1.0 / max(1.0, rate_hz),
+            ema_alpha=0.45,
+        )
+        # If trained drone artifacts exist and caller didn't supply a street calibrator, pass raw Gazebo physics directly
+        if passthrough_raw is None:
+            self.passthrough_raw = (calibrator is None) and DRONE_STATS_PATH.exists()
+        else:
+            self.passthrough_raw = bool(passthrough_raw)
         self.calibrator = calibrator or HoverAnchorCalibrator(anchor_frames=20)
-        self.injector = injector or BridgeFaultInjector()
+        if injector is not None:
+            self.injector = injector
+        else:
+            stats_p = DRONE_STATS_PATH if (self.passthrough_raw and DRONE_STATS_PATH.exists()) else None
+            self.injector = BridgeFaultInjector(stats_path=stats_p)
         self.rate_hz = max(1.0, float(rate_hz))
         self.scripted_demo = scripted_demo
         self.on_packet_fn = on_packet_fn
@@ -237,11 +260,29 @@ class SenseFusionBridgeRunner:
             if transition:
                 print(f"\n[GazeboBridge] {transition}")
 
+        # Warm-start step=0 derivative states cleanly so first published frame has no artificial 0->moving jump
+        if self._step == 0 and self.extractor._prev_min_range is None:
+            self.extractor.extract_frame(img, imu, scan, odom, self._step, dt=dt)
         raw = self.extractor.extract_frame(img, imu, scan, odom, self._step, dt=dt)
-        scaled = self.calibrator.observe_and_scale(raw)
-        faulted = self.injector.apply(scaled, raw_blackout=raw.camera_blackout)
+        if self.passthrough_raw:
+            feats = {
+                "vision": raw.vision,
+                "audio": raw.audio,
+                "vibration_imu": raw.vibration_imu,
+                "proximity_env": raw.proximity_env,
+            }
+        else:
+            feats = self.calibrator.observe_and_scale(raw)
+        faulted = self.injector.apply(feats, raw_blackout=raw.camera_blackout)
         ts_ms = int(time.time() * 1000)
-        payload = self.injector.to_payload(faulted, timestamp_ms=ts_ms)
+        payload = self.injector.to_payload(
+            faulted,
+            timestamp_ms=ts_ms,
+            source_id="gazebo_x500",
+            source_label="GAZEBO X500 (ROS 2)",
+            modality_origins=dict(DEFAULT_MODALITY_ORIGINS),
+            passthrough_raw=self.passthrough_raw,
+        )
         code, resp = self.poster.ingest(payload)
 
         stream_st = resp.get("stream_state", {}) if isinstance(resp, dict) else {}
@@ -279,8 +320,9 @@ class SenseFusionBridgeRunner:
         inf = resp.get("inference", {}) if isinstance(resp, dict) else {}
         st = resp.get("stream_state", {}) if isinstance(resp, dict) else {}
         gate = inf.get("operational_gate", "UNKNOWN")
+        pred_lbl = inf.get("predicted_label", "?")
         integ = inf.get("epistemic_integrity")
-        integ_str = f"{float(integ) * 100.0:3.0f}%" if integ is not None else " ?% "
+        integ_str = f"{float(integ):3.0f}%" if integ is not None else " ?% "
         backend_fps = st.get("fps_actual")
         fps_str = f"{float(backend_fps):4.1f}" if backend_fps is not None else f"{self._hz_ema:4.1f}"
         statuses = inf.get("sensor_statuses", {})
@@ -288,52 +330,104 @@ class SenseFusionBridgeRunner:
             f"{m[0].upper()}:{statuses.get(m, '?')[:3]}"
             for m in ("vision", "audio", "vibration_imu", "proximity_env")
         )
-        phase = (
-            f"ANCHOR {int(self.calibrator.progress * 100):3d}%"
-            if not self.calibrator.is_calibrated
-            else ("FAULT" if active_faults else "OBSERVED")
-        )
+        if self.passthrough_raw:
+            phase = "FAULT" if active_faults else "DRONE_GAZ"
+        else:
+            phase = (
+                f"ANCHOR {int(self.calibrator.progress * 100):3d}%"
+                if not self.calibrator.is_calibrated
+                else ("FAULT" if active_faults else "OBSERVED")
+            )
         fault_txt = ",".join(f"{k}={v}" for k, v in active_faults.items()) or "none"
         print(
-            f"\r[GZ->{self.poster.endpoint}] step={step:04d} | {phase:<10} | "
-            f"HTTP={http_code} | api_hz={fps_str} | int={integ_str} | gate={gate:<17} | {status_str} | "
-            f"faults=[{fault_txt}]   ",
+            f"\r[GZ->{self.poster.endpoint}] step={step:04d} | {phase:<9} | "
+            f"HTTP={http_code} | hz={fps_str} | int={integ_str} | {gate:<17} | {pred_lbl:<20} | "
+            f"{status_str} | faults=[{fault_txt}]   ",
             end="",
             flush=True,
         )
 
 
 def _start_keyboard_listener(injector: BridgeFaultInjector, stop_ev: threading.Event) -> Optional[threading.Thread]:
-    if not sys.stdin.isatty():
+    """Listen on stdin / /dev/tty in cbreak mode (single keypress) with line-mode fallback."""
+    tty_stream: Any = None
+    close_stream = False
+    is_tty = False
+
+    if sys.stdin is not None and sys.stdin.isatty():
+        tty_stream = sys.stdin
+        is_tty = True
+    else:
+        try:
+            tty_stream = open("/dev/tty", "r", encoding="utf-8", errors="ignore")
+            close_stream = True
+            is_tty = tty_stream.isatty()
+        except OSError:
+            tty_stream = sys.stdin if sys.stdin is not None else None
+            is_tty = False
+
+    if tty_stream is None:
         return None
 
     def _worker() -> None:
         import select
-        import termios
-        import tty
 
-        fd = sys.stdin.fileno()
-        old = termios.tcgetattr(fd)
-        try:
-            tty.setcbreak(fd)
-            print(
-                "\n[Keys] 1=VisionBlackout 2=IMUFreeze 3=IMUNoise "
-                "4=Vision+1.5sBias 5=LidarDropout 6=AudioMute 0=RecoverAll q=Quit"
-            )
-            while not stop_ev.is_set():
-                r, _, _ = select.select([sys.stdin], [], [], 0.15)
-                if not r:
-                    continue
-                ch = sys.stdin.read(1)
-                if ch.lower() == "q":
-                    print("\n[GazeboBridge] Quit requested by user.")
-                    stop_ev.set()
-                    break
-                if ch in BridgeFaultInjector.KEY_MAP:
-                    msg = injector.apply_key(ch)
-                    print(f"\n{msg}")
-        finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        fd = tty_stream.fileno()
+        print(
+            "\n[Keys] 1=VisionBlackout 2=IMUFreeze 3=IMUNoise "
+            "4=Vision+1.5sBias 5=LidarDropout 6=AudioMute 0=RecoverAll q=Quit",
+            flush=True,
+        )
+        if is_tty:
+            import termios
+            import tty
+
+            old = termios.tcgetattr(fd)
+            try:
+                tty.setcbreak(fd)
+                while not stop_ev.is_set():
+                    r, _, _ = select.select([tty_stream], [], [], 0.15)
+                    if not r:
+                        continue
+                    ch = tty_stream.read(1)
+                    if not ch:
+                        break
+                    if ch.lower() == "q":
+                        print("\n[GazeboBridge] Quit requested by user.", flush=True)
+                        stop_ev.set()
+                        break
+                    if ch in BridgeFaultInjector.KEY_MAP:
+                        msg = injector.apply_key(ch)
+                        print(f"\n{msg}", flush=True)
+            finally:
+                termios.tcsetattr(fd, termios.TCSADRAIN, old)
+                if close_stream:
+                    tty_stream.close()
+        else:
+            # Non-TTY fallback: read Enter-terminated single-key lines cleanly
+            try:
+                while not stop_ev.is_set():
+                    r, _, _ = select.select([fd], [], [], 0.15)
+                    if not r:
+                        continue
+                    line = tty_stream.readline()
+                    if not line:
+                        break
+                    ch = line.strip()
+                    if not ch:
+                        continue
+                    if ch.lower() == "q":
+                        print("\n[GazeboBridge] Quit requested by user.", flush=True)
+                        stop_ev.set()
+                        break
+                    if ch[0] in BridgeFaultInjector.KEY_MAP:
+                        msg = injector.apply_key(ch[0])
+                        print(f"\n{msg}", flush=True)
+            except (OSError, ValueError):
+                pass
+            finally:
+                if close_stream:
+                    tty_stream.close()
 
     th = threading.Thread(target=_worker, daemon=True)
     th.start()
@@ -342,19 +436,32 @@ def _start_keyboard_listener(injector: BridgeFaultInjector, stop_ev: threading.E
 
 def _run_ros2_loop(runner: SenseFusionBridgeRunner, args: argparse.Namespace, stop_ev: threading.Event) -> None:
     import rclpy
+    from geometry_msgs.msg import Twist
     from nav_msgs.msg import Odometry
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.node import Node
     from rclpy.qos import qos_profile_sensor_data
     from sensor_msgs.msg import Image, Imu, LaserScan
 
+    pilot = KinematicSlalomPilot()
+
     class _SenseFusionRosBridgeNode(Node):
         def __init__(self) -> None:
             super().__init__("sensefusion_gazebo_bridge")
+            self.cmd_pub = self.create_publisher(Twist, args.cmd_vel_topic, 10)
             self.create_subscription(Image, args.camera_topic, runner.update_image, qos_profile_sensor_data)
             self.create_subscription(Imu, args.imu_topic, runner.update_imu, qos_profile_sensor_data)
             self.create_subscription(LaserScan, args.scan_topic, runner.update_scan, qos_profile_sensor_data)
-            self.create_subscription(Odometry, args.odom_topic, runner.update_odom, qos_profile_sensor_data)
+            self.create_subscription(Odometry, args.odom_topic, self._on_odom, qos_profile_sensor_data)
+
+        def _on_odom(self, msg: Odometry) -> None:
+            runner.update_odom(msg)
+            if not args.no_pilot:
+                cmd = pilot.compute_twist(msg)
+                tw = Twist()
+                tw.linear.x, tw.linear.y, tw.linear.z = cmd["linear"]
+                tw.angular.x, tw.angular.y, tw.angular.z = cmd["angular"]
+                self.cmd_pub.publish(tw)
 
     rclpy.init()
     node = _SenseFusionRosBridgeNode()
@@ -375,8 +482,12 @@ def _run_ros2_loop(runner: SenseFusionBridgeRunner, args: argparse.Namespace, st
             while now < next_tick and rclpy.ok() and not stop_ev.is_set():
                 executor.spin_once(timeout_sec=min(0.01, max(0.0, next_tick - now)))
                 now = time.monotonic()
+            if not rclpy.ok() or stop_ev.is_set():
+                break
             # Drain any remaining queued callbacks so camera/imu/scan/odom are all fresh
             for _ in range(16):
+                if not rclpy.ok() or stop_ev.is_set():
+                    break
                 executor.spin_once(timeout_sec=0.0)
             res = runner.tick_once()
             next_tick = max(next_tick + period, time.monotonic())
@@ -384,6 +495,10 @@ def _run_ros2_loop(runner: SenseFusionBridgeRunner, args: argparse.Namespace, st
                 sent += 1
                 if args.steps > 0 and sent >= args.steps:
                     break
+    except Exception as exc:
+        # Handle rclpy C-level context shutdown cleanly on SIGTERM/SIGINT
+        if "context is not valid" not in str(exc) and "ExternalShutdown" not in type(exc).__name__:
+            raise
     finally:
         executor.shutdown()
         node.destroy_node()
@@ -422,7 +537,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--imu-topic", default="/drone/imu", help="ROS 2 Imu topic")
     p.add_argument("--scan-topic", default="/drone/scan", help="ROS 2 LaserScan topic")
     p.add_argument("--odom-topic", default="/drone/odom", help="ROS 2 Odometry topic")
+    p.add_argument("--cmd-vel-topic", default="/drone/cmd_vel", help="ROS 2 Twist cmd_vel topic")
+    p.add_argument("--no-pilot", action="store_true", help="Disable slalom cmd_vel steering pilot")
     p.add_argument("--anchor-frames", type=int, default=20, help="Hover calibration frames on startup")
+    p.add_argument("--street-compat", action="store_true", help="Force legacy street-domain HoverAnchorCalibrator scaling")
     p.add_argument("--fault", default=None, help="Optional initial fault key ('0'..'6')")
     p.add_argument("--scripted-demo", action="store_true", help="Run repeatable 45s demo fault cycle")
     p.add_argument("--mock", action="store_true", help="Run pure-Python synthetic Gazebo stream (no ROS 2 needed)")
@@ -453,7 +571,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         switched = poster.switch_to_live_edge()
         print(f"[GazeboBridge] Switch backend to LIVE_EDGE ({args.backend_url}): ok={switched}")
 
-    injector = BridgeFaultInjector()
+    use_raw = (not args.street_compat) and DRONE_STATS_PATH.exists()
+    inj_stats = DRONE_STATS_PATH if use_raw else None
+    injector = BridgeFaultInjector(stats_path=inj_stats)
     if args.fault is not None:
         print(injector.apply_key(args.fault))
 
@@ -463,6 +583,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         injector=injector,
         rate_hz=args.rate_hz,
         scripted_demo=args.scripted_demo,
+        passthrough_raw=use_raw,
     )
 
     stop_ev = threading.Event()

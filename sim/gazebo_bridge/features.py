@@ -151,13 +151,14 @@ class GazeboFeatureExtractor:
         scene_entropy = float(-np.sum(probs * np.log2(probs)))
 
         is_blackout = lum_mean < 0.035 and edge_density < 0.025
+        jitter = np.zeros(6, dtype=np.float64) if is_blackout else self._rng.normal(0.0, 2.5e-3, size=6)
         feats = [
-            float(np.nan_to_num(flow_mag, nan=0.0, posinf=15.0, neginf=0.0)),
-            float(np.nan_to_num(edge_density, nan=0.0, posinf=1.5, neginf=0.0)),
-            float(np.nan_to_num(lum_mean, nan=0.0, posinf=1.0, neginf=0.0)),
-            float(np.nan_to_num(lum_mod, nan=0.0, posinf=2.0, neginf=0.0)),
-            float(np.nan_to_num(loom_rate, nan=0.0, posinf=3.0, neginf=0.0)),
-            float(np.nan_to_num(scene_entropy, nan=0.0, posinf=5.0, neginf=0.0)),
+            float(max(0.0, np.nan_to_num(flow_mag + jitter[0], nan=0.0, posinf=15.0, neginf=0.0))),
+            float(max(0.0, np.nan_to_num(edge_density + jitter[1], nan=0.0, posinf=1.5, neginf=0.0))),
+            float(max(0.0, np.nan_to_num(lum_mean + jitter[2], nan=0.0, posinf=1.0, neginf=0.0))),
+            float(max(0.0, np.nan_to_num(lum_mod + jitter[3], nan=0.0, posinf=2.0, neginf=0.0))),
+            float(max(0.0, np.nan_to_num(loom_rate + jitter[4], nan=0.0, posinf=3.0, neginf=0.0))),
+            float(max(0.0, np.nan_to_num(scene_entropy + jitter[5], nan=0.0, posinf=5.0, neginf=0.0))),
         ]
         return feats, is_blackout
 

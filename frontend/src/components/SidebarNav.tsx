@@ -218,6 +218,34 @@ export function SidebarNav({
               </span>
             </div>
 
+            <div className="flex flex-col gap-1">
+              <div className="font-mono-tabular flex items-center justify-between gap-1 text-[9px]">
+                <span className="text-[#71717A]">SOURCE</span>
+                <span
+                  className={`truncate font-semibold ${
+                    streamState.active_source === "gazebo_x500"
+                      ? "text-cyan-300"
+                      : isLiveEdge
+                        ? "text-emerald-300"
+                        : "text-zinc-300"
+                  }`}
+                >
+                  {streamState.source_label ??
+                    (streamState.active_source === "gazebo_x500"
+                      ? "GAZEBO X500 (ROS 2)"
+                      : isLiveEdge
+                        ? "WEBCAM + MIC"
+                        : "REPLAY SIM")}
+                </span>
+              </div>
+              <div className="font-mono-tabular flex items-center justify-between gap-1 text-[9px]">
+                <span className="text-[#71717A]">MODEL</span>
+                <span className="truncate font-semibold text-zinc-200">
+                  {streamState.active_model_domain ?? "STREET_HAZARD"}
+                </span>
+              </div>
+            </div>
+
             <div className="font-mono-tabular grid grid-cols-2 gap-2 rounded border border-white/[0.06] bg-[#121215] px-2.5 py-1.5 text-[10px]">
               <div>
                 <div className="text-[9px] text-[#71717A]">LATENCY</div>

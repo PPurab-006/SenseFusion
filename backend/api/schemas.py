@@ -57,6 +57,13 @@ class StreamState(BaseModel):
     fps_actual: float = Field(ge=0.0)
     live_calibrated: bool
     live_calibration_progress: float = Field(ge=0.0, le=1.0)
+    active_source: str = "replay_sim"
+    source_label: str = "REPLAY SIM"
+    active_model_domain: str = "STREET_HAZARD"
+    modality_origins: dict[str, str] = Field(default_factory=dict)
+    class_names: list[str] = Field(default_factory=list)
+    coverage_floor_pct: float = 88.6
+    coverage_nominal_pct: float = 90.0
 
 
 class StreamPacket(BaseModel):
@@ -111,7 +118,7 @@ def _check_opt_vec6(v: Optional[list[float]]) -> Optional[list[float]]:
 
 
 class LiveEdgeInput(BaseModel):
-    """Live browser/edge camera & mic feature payload for LIVE_EDGE ingestion."""
+    """Live browser/edge/simulator camera & sensor feature payload for LIVE_EDGE ingestion."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -121,6 +128,10 @@ class LiveEdgeInput(BaseModel):
     proximity_env: Optional[list[float]] = None
     camera_occluded_hint: bool = False
     timestamp_ms: Optional[int] = Field(default=None, ge=0)
+    source_id: Optional[str] = None
+    source_label: Optional[str] = None
+    modality_origins: Optional[dict[str, str]] = None
+    passthrough_raw: bool = False
 
     _val_v = field_validator("vision")(_check_opt_vec6)
     _val_a = field_validator("audio")(_check_opt_vec6)

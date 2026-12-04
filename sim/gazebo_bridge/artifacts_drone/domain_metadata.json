@@ -1,0 +1,55 @@
+{
+  "domain": "DRONE_GAZEBO",
+  "class_names": [
+    "CLEAR_FLIGHT",
+    "OBSTACLE_AHEAD",
+    "TIGHT_CORRIDOR",
+    "COLLISION_IMMINENT",
+    "TURBULENCE_INSTABILITY"
+  ],
+  "audio_source_tag": "SYNTHETIC_ROTOR_RPM_PROXY",
+  "episode_splits": {
+    "train": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "cal": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "test": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ]
+  },
+  "modality_origins": {
+    "vision": "GAZEBO CAMERA",
+    "audio": "SYNTHETIC ROTOR PROXY",
+    "vibration_imu": "GAZEBO IMU",
+    "proximity_env": "GAZEBO LIDAR"
+  }
+}

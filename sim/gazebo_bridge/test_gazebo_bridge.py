@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -181,6 +182,9 @@ def test_e2e_mock_gazebo_to_fastapi_observed_and_vision_blackout() -> None:
         assert inf_blk["per_modality_vacuity"]["vision"] >= 0.9
 
 
+from sim.gazebo_bridge.pilot import DRONE_CLASS_NAMES
+
+
 def test_rate_conflict_detector_flags_dual_live_edge_stream() -> None:
     class _FakeConflictPoster:
         endpoint = "/api/live/ingest"
@@ -216,3 +220,79 @@ def test_rate_conflict_detector_flags_dual_live_edge_stream() -> None:
         conflict_runner.update_odom(m["odom"])
         conflict_runner.tick_once(now_s=i * 0.1)
     assert conflict_runner.rate_conflict_detected is True
+
+
+def test_drone_artifacts_override_and_gazebo_source_deduplication(monkeypatch) -> None:
+    drone_art_dir = Path(__file__).resolve().parent / "artifacts_drone"
+    assert (drone_art_dir / "decf_model.pt").exists()
+    assert (drone_art_dir / "domain_metadata.json").exists()
+
+    monkeypatch.setenv("SENSEFUSION_ARTIFACTS_DIR", str(drone_art_dir))
+    app = create_app(artifacts_dir=drone_art_dir)
+    with TestClient(app) as client:
+        # 1. Confirm DRONE_GAZEBO domain metadata is active cleanly
+        st_resp = client.get("/api/stream/state")
+        assert st_resp.status_code == 200
+        st0 = st_resp.json()["stream_state"]
+        assert st0["active_model_domain"] == "DRONE_GAZEBO"
+        assert st0["class_names"] == DRONE_CLASS_NAMES
+        assert st0["coverage_floor_pct"] > 80.0
+        assert st0["coverage_nominal_pct"] == 90.0
+
+        # 2. Post Gazebo packet and verify interfering webcam WS packet is deduplicated cleanly
+        gz_payload = {
+            "vision": [2.2, 0.35, 0.42, 0.30, 0.35, 3.8],
+            "audio": [68.5, 0.52, 0.42, 0.30, 1700.0, 0.21],
+            "vibration_imu": [9.95, 0.65, 0.22, 0.18, 0.9, 0.12],
+            "proximity_env": [5.8, 0.15, 1.4, 23.6, 0.12, 0.10],
+            "camera_occluded_hint": False,
+            "source_id": "gazebo_x500",
+            "source_label": "GAZEBO X500 (ROS 2)",
+            "modality_origins": {
+                "vision": "GAZEBO CAMERA",
+                "audio": "SYNTHETIC ROTOR PROXY",
+                "imu": "GAZEBO IMU",
+                "proximity": "GAZEBO LIDAR",
+            },
+            "passthrough_raw": True,
+        }
+        r1 = client.post("/api/live/ingest", json=gz_payload)
+        assert r1.status_code == 200
+        p1 = r1.json()
+        assert p1["stream_state"]["active_source"] == "gazebo_x500"
+        assert p1["stream_state"]["source_label"] == "GAZEBO X500 (ROS 2)"
+        assert p1["stream_state"]["modality_origins"]["proximity_env"] == "GAZEBO LIDAR"
+        assert p1["inference"]["predicted_label"] in DRONE_CLASS_NAMES
+
+        # Competing browser WS packet sent immediately should be dropped without incrementing step
+        step_before = p1["stream_state"]["step"]
+        with client.websocket_connect("/ws/stream") as ws:
+            ws.send_json(
+                {
+                    "type": "live_input",
+                    "payload": {
+                        "vision": None,
+                        "audio": None,
+                        "camera_occluded_hint": False,
+                        "source_id": "webcam_mic",
+                    },
+                }
+            )
+            r_check = client.get("/api/stream/state")
+            assert r_check.json()["stream_state"]["step"] == step_before
+            assert r_check.json()["stream_state"]["active_source"] == "gazebo_x500"
+
+        # 3. Verify browser Chaos Deck Kill & Clear All apply cleanly onto live Gazebo stream
+        r_kill = client.post("/api/faults/inject", json={"modality": "vision", "fault_type": "HARD_DROPOUT", "severity": 1.0})
+        assert r_kill.status_code == 200
+        r_killed_frame = client.post("/api/live/ingest", json=gz_payload)
+        assert r_killed_frame.status_code == 200
+        inf_k = r_killed_frame.json()["inference"]
+        assert inf_k["reconstructions"]["vision"]["origin"] == "AI_INFERRED"
+        assert inf_k["sensor_statuses"]["vision"] == "MISSING"
+
+        r_clr = client.post("/api/faults/clear-all")
+        assert r_clr.status_code == 200
+        r_restored = client.post("/api/live/ingest", json=gz_payload)
+        assert r_restored.status_code == 200
+        assert r_restored.json()["inference"]["reconstructions"]["vision"]["origin"] != "AI_INFERRED" or r_restored.json()["inference"]["sensor_statuses"]["vision"] == "RECALIBRATING"

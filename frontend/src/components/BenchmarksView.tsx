@@ -76,6 +76,15 @@ export function BenchmarksView() {
     return entries;
   }, [benchmarks, sortBy]);
 
+  const testSampleTotal = useMemo(() => {
+    if (!benchmarks) return 1500;
+    const testSplit = benchmarks.split_counts?.test;
+    if (testSplit) {
+      return Object.values(testSplit).reduce((acc, v) => acc + v, 0);
+    }
+    return benchmarks.domain === "DRONE_GAZEBO" ? 660 : 1500;
+  }, [benchmarks]);
+
   if (error) {
     return (
       <div className="rounded-lg border border-rose-500/40 bg-rose-950/20 p-6 text-xs text-rose-200">
@@ -233,7 +242,7 @@ export function BenchmarksView() {
                 15-Subset Mondrian Conformal Coverage vs. Marginal Split-CP
               </h2>
               <p className="text-[11px] text-zinc-400">
-                Empirical test coverage (N=1,500) across every non-empty modality combination · 90% nominal target ({(summary.min_subset_coverage * 100).toFixed(1)}% empirical floor)
+                Empirical test coverage (N={testSampleTotal.toLocaleString()}) across every non-empty modality combination · 90% nominal target ({(summary.min_subset_coverage * 100).toFixed(1)}% empirical floor · {benchmarks.domain ?? "STREET_HAZARD"})
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px]">

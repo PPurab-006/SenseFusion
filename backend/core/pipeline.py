@@ -14,8 +14,11 @@ from backend.core.config import (
     ARTIFACTS_DIR,
     FEATURES_PER_MODALITY,
     MODALITIES,
+    NUM_CLASSES,
     NUM_MODALITIES,
     SCENE_CLASSES,
+    get_artifacts_dir,
+    load_domain_metadata,
 )
 from backend.core.conformal import (
     MondrianConformalCalibrator,
@@ -48,6 +51,8 @@ class SenseFusionPipeline:
         std_by_mod: dict[str, np.ndarray],
         recalibration: Optional[RecalibrationManager] = None,
         device: Optional[torch.device] = None,
+        class_names: Optional[list[str]] = None,
+        domain_name: str = "STREET_HAZARD",
     ) -> None:
         self.device = device or torch.device("cpu")
         if self.device.type == "cpu":
@@ -59,6 +64,11 @@ class SenseFusionPipeline:
         self.mean_by_mod = {m: np.asarray(mean_by_mod[m], dtype=np.float64) for m in MODALITIES}
         self.std_by_mod = {m: np.asarray(std_by_mod[m], dtype=np.float64) for m in MODALITIES}
         self.recalibration = recalibration or RecalibrationManager()
+        default_classes = [SCENE_CLASSES[i] for i in range(NUM_CLASSES)]
+        self.class_names: list[str] = (
+            list(class_names) if (class_names and len(class_names) == NUM_CLASSES) else default_classes
+        )
+        self.domain_name = str(domain_name)
 
     @classmethod
     def from_artifacts(
@@ -67,7 +77,8 @@ class SenseFusionPipeline:
         device: Optional[str] = None,
     ) -> "SenseFusionPipeline":
         """Load trained model, Sentinel calibration, conformal quantiles, and dataset scaler."""
-        art_dir = artifacts_dir or ARTIFACTS_DIR
+        art_dir = artifacts_dir or get_artifacts_dir()
+        domain_name, class_names = load_domain_metadata(art_dir)
         stats = json.loads((art_dir / "dataset_stats.json").read_text(encoding="utf-8"))
         mean_by_mod = {m: np.asarray(stats["mean"][m], dtype=np.float64) for m in MODALITIES}
         std_by_mod = {m: np.asarray(stats["std"][m], dtype=np.float64) for m in MODALITIES}
@@ -89,6 +100,8 @@ class SenseFusionPipeline:
             mean_by_mod=mean_by_mod,
             std_by_mod=std_by_mod,
             device=dev,
+            class_names=class_names,
+            domain_name=domain_name,
         )
 
     def reset(self) -> None:
@@ -266,8 +279,8 @@ class SenseFusionPipeline:
             statuses=statuses,
         )
         predicted_class = int(np.argmax(probs))
-        predicted_label = SCENE_CLASSES[predicted_class]
-        conformal_labels = [SCENE_CLASSES[c] for c in cset]
+        predicted_label = self.class_names[predicted_class]
+        conformal_labels = [self.class_names[c] for c in cset]
         conformal_set_size = len(cset)
 
         # 7. Epistemic Integrity (%) and 3-Way Operational Gate (TAO)

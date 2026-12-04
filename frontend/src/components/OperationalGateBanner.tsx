@@ -5,6 +5,9 @@ import type { DECFInferenceResult } from "@/lib/types";
 
 interface OperationalGateBannerProps {
   latest: DECFInferenceResult | null;
+  classNames?: string[];
+  coverageFloorPct?: number;
+  coverageNominalPct?: number;
 }
 
 const GATE_STYLES = {
@@ -28,12 +31,17 @@ const GATE_STYLES = {
   },
 } as const;
 
-export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
+export function OperationalGateBanner({
+  latest,
+  classNames,
+  coverageFloorPct = 88.6,
+  coverageNominalPct = 90.0,
+}: OperationalGateBannerProps) {
   const gate = latest?.operational_gate ?? "AUTONOMOUS";
   const st = GATE_STYLES[gate];
   const integrity = latest?.epistemic_integrity ?? 100;
   const inferredPct = Math.max(0, 100 - integrity);
-  const csetLabels = latest?.conformal_labels ?? ["SAFE_CLEAR"];
+  const csetLabels = latest?.conformal_labels ?? [classNames?.[0] ?? "INITIALIZING"];
   const predictedLabel = latest?.predicted_label ?? "INITIALIZING";
   const reason = latest?.gate_reason ?? "Connecting to 10 Hz DECF perception stream...";
 
@@ -69,8 +77,11 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
           <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
             Mondrian Conformal Set C(x, s)
           </span>
-          <span className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-300">
-            90% NOMINAL · 88.6% FLOOR · |C|={csetLabels.length}
+          <span
+            data-testid="coverage-floor-pill"
+            className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-300"
+          >
+            {coverageNominalPct.toFixed(0)}% NOMINAL · {coverageFloorPct.toFixed(1)}% FLOOR · |C|={csetLabels.length}
           </span>
         </div>
 

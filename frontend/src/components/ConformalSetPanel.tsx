@@ -5,9 +5,14 @@ import { SCENE_CLASSES, type DECFInferenceResult } from "@/lib/types";
 
 interface ConformalSetPanelProps {
   latest: DECFInferenceResult | null;
+  classNames?: string[];
 }
 
-export function ConformalSetPanel({ latest }: ConformalSetPanelProps) {
+export function ConformalSetPanel({ latest, classNames }: ConformalSetPanelProps) {
+  const activeClasses =
+    classNames && classNames.length === SCENE_CLASSES.length
+      ? classNames
+      : SCENE_CLASSES;
   const probs = latest?.class_probabilities ?? [1, 0, 0, 0, 0];
   const cset = new Set(latest?.conformal_prediction_set ?? [0]);
   const predClass = latest?.predicted_class ?? 0;
@@ -29,7 +34,7 @@ export function ConformalSetPanel({ latest }: ConformalSetPanelProps) {
       </div>
 
       <div className="flex flex-col gap-2">
-        {SCENE_CLASSES.map((clsName, k) => {
+        {activeClasses.map((clsName, k) => {
           const prob = probs[k] ?? 0;
           const pct = Math.round(prob * 100);
           const inSet = cset.has(k);

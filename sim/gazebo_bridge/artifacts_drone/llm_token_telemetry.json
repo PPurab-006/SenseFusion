@@ -1,0 +1,96 @@
+{
+  "architecture_note": "Real-time 10 Hz DECF perception loop uses 0 LLM tokens/frame. EpistemicNarrator executes strictly on-demand for incident summaries.",
+  "live_api_key_configured": false,
+  "execution_mode": "deterministic_fallback",
+  "scenarios": [
+    {
+      "scenario_label": "S1_FULL_SENSORS_NOMINAL",
+      "headline": "SAFE_DEFER Triggered: Ambiguous State [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (Vacuity 1.00)",
+      "epistemic_summary": "Scene classified as CLEAR_FLIGHT with Mondrian conformal prediction set [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (size=5). Combined vacuity is 1.000 (conflict=0.000) at 0.0% epistemic integrity, routing to SAFE_DEFER.",
+      "observed_facts": [
+        "No raw modalities currently meet OBSERVED reliability criteria."
+      ],
+      "inferred_estimates": [
+        "vision: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "audio: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "vibration_imu: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "proximity_env: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams]."
+      ],
+      "recommended_action": "Halt autonomous actuation and defer to human/safe fallback until damaged sensors recover or conformal ambiguity narrows.",
+      "active_gate": "SAFE_DEFER",
+      "dominant_uncertainty_source": "audio (SNR_DEGRADED, u=1.00); proximity_env (SNR_DEGRADED, u=1.00); vibration_imu (SNR_DEGRADED, u=1.00); vision (SNR_DEGRADED, u=1.00)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 396,
+        "output_tokens": 295,
+        "total_tokens": 691,
+        "latency_ms": 0.086,
+        "timestamp_ms": 3500
+      }
+    },
+    {
+      "scenario_label": "S2_CAMERA_OCCLUDED_AUDIO_NOISY",
+      "headline": "SAFE_DEFER Triggered: Ambiguous State [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (Vacuity 1.00)",
+      "epistemic_summary": "Scene classified as CLEAR_FLIGHT with Mondrian conformal prediction set [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (size=5). Combined vacuity is 1.000 (conflict=0.000) at 0.0% epistemic integrity, routing to SAFE_DEFER.",
+      "observed_facts": [
+        "No raw modalities currently meet OBSERVED reliability criteria."
+      ],
+      "inferred_estimates": [
+        "vision: AI_INFERRED due to HARD_DROPOUT (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "audio: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "vibration_imu: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "proximity_env: AI_INFERRED in QUARANTINE (8%, bias_norm=5.79) backed by ['survivors']."
+      ],
+      "recommended_action": "Halt autonomous actuation and defer to human/safe fallback until damaged sensors recover or conformal ambiguity narrows.",
+      "active_gate": "SAFE_DEFER",
+      "dominant_uncertainty_source": "audio (SNR_DEGRADED, u=1.00); proximity_env (CONTRADICTION_SPIKE, u=1.00); vibration_imu (SNR_DEGRADED, u=1.00); vision (HARD_DROPOUT, u=1.00)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 403,
+        "output_tokens": 291,
+        "total_tokens": 694,
+        "latency_ms": 0.091,
+        "timestamp_ms": 4000
+      }
+    },
+    {
+      "scenario_label": "S3_POST_OUTAGE_DRIFT_RECOVERY",
+      "headline": "SAFE_DEFER Triggered: Ambiguous State [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (Vacuity 1.00)",
+      "epistemic_summary": "Scene classified as CLEAR_FLIGHT with Mondrian conformal prediction set [CLEAR_FLIGHT, OBSTACLE_AHEAD, TIGHT_CORRIDOR, COLLISION_IMMINENT, TURBULENCE_INSTABILITY] (size=5). Combined vacuity is 1.000 (conflict=0.000) at 0.0% epistemic integrity, routing to SAFE_DEFER.",
+      "observed_facts": [
+        "No raw modalities currently meet OBSERVED reliability criteria."
+      ],
+      "inferred_estimates": [
+        "vision: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "audio: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "vibration_imu: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams].",
+        "proximity_env: AI_INFERRED due to SNR_DEGRADED (w=0.00, u=1.00) reconstructed from [surviving streams]."
+      ],
+      "recommended_action": "Halt autonomous actuation and defer to human/safe fallback until damaged sensors recover or conformal ambiguity narrows.",
+      "active_gate": "SAFE_DEFER",
+      "dominant_uncertainty_source": "audio (SNR_DEGRADED, u=1.00); proximity_env (SNR_DEGRADED, u=1.00); vibration_imu (SNR_DEGRADED, u=1.00); vision (SNR_DEGRADED, u=1.00)",
+      "telemetry": {
+        "provider": "local-epistemic-synthesizer",
+        "model": "rule-grounded-v1",
+        "mode": "deterministic_fallback",
+        "prompt_tokens": 397,
+        "output_tokens": 295,
+        "total_tokens": 692,
+        "latency_ms": 0.085,
+        "timestamp_ms": 4100
+      }
+    }
+  ],
+  "aggregate_telemetry": {
+    "total_scenarios": 3,
+    "mean_prompt_tokens": 398.67,
+    "mean_output_tokens": 293.67,
+    "mean_total_tokens": 692.33,
+    "mean_latency_ms": 0.087,
+    "realtime_perception_tokens_per_frame": 0
+  }
+}

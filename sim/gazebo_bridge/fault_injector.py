@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
@@ -36,10 +37,10 @@ class BridgeFaultInjector:
         "0": "Recover All Clean",
     }
 
-    def __init__(self, seed: int = 777) -> None:
+    def __init__(self, seed: int = 777, stats_path: Optional[Path] = None) -> None:
         self._lock = threading.Lock()
         self._rng = np.random.default_rng(seed)
-        _, self._sim_std = load_dataset_stats()
+        _, self._sim_std = load_dataset_stats(stats_path)
         self._tick = 0
 
         self._vision_blackout = False
@@ -229,8 +230,16 @@ class BridgeFaultInjector:
                 active_faults=summary,
             )
 
-    def to_payload(self, result: FaultApplyResult, timestamp_ms: int) -> dict[str, Any]:
-        return {
+    def to_payload(
+        self,
+        result: FaultApplyResult,
+        timestamp_ms: int,
+        source_id: Optional[str] = "gazebo_x500",
+        source_label: Optional[str] = "GAZEBO X500 (ROS 2)",
+        modality_origins: Optional[dict[str, str]] = None,
+        passthrough_raw: bool = False,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
             "vision": result.vision,
             "audio": result.audio,
             "vibration_imu": result.vibration_imu,
@@ -238,6 +247,15 @@ class BridgeFaultInjector:
             "camera_occluded_hint": result.camera_occluded_hint,
             "timestamp_ms": int(timestamp_ms),
         }
+        if source_id is not None:
+            payload["source_id"] = source_id
+        if source_label is not None:
+            payload["source_label"] = source_label
+        if modality_origins is not None:
+            payload["modality_origins"] = modality_origins
+        if passthrough_raw:
+            payload["passthrough_raw"] = True
+        return payload
 
 
 __all__ = ["BridgeFaultInjector", "FaultApplyResult", "MODALITIES"]

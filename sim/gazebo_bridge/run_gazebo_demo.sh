@@ -56,9 +56,11 @@ done
 
 export NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
 export no_proxy="${no_proxy:+$no_proxy,}127.0.0.1,localhost"
+export SENSEFUSION_ARTIFACTS_DIR="${SENSEFUSION_ARTIFACTS_DIR:-sim/gazebo_bridge/artifacts_drone}"
 
-if [[ -d /home/purab/PX4-Autopilot/Tools/simulation/gz/models ]]; then
-  export GZ_SIM_RESOURCE_PATH="/home/purab/PX4-Autopilot/Tools/simulation/gz/models${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
+PX4_MODELS_DIR="${PX4_MODELS_DIR:-${HOME}/PX4-Autopilot/Tools/simulation/gz/models}"
+if [[ -d "$PX4_MODELS_DIR" ]]; then
+  export GZ_SIM_RESOURCE_PATH="${PX4_MODELS_DIR}${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
 fi
 
 if [[ -f /opt/ros/lyrical/setup.bash ]] && [[ "$MOCK_MODE" == false ]]; then
@@ -98,9 +100,10 @@ if [[ "$OPEN_VIEWER" == true ]]; then
   sleep 1.2
 else
   echo ""
-  echo "[PRE-FLIGHT NOTICE] Keep regular Chrome Cockpit tabs CLOSED while Gazebo streams at 10 Hz"
-  echo "  (otherwise useLiveEdgeCapture in Chrome also sends 10 Hz -> 20 Hz conflict / SNR_DEGRADED)."
-  echo "  Want a live side-by-side UI window? Re-run with --viewer!"
+  echo "[PRE-FLIGHT NOTICE] Two-Terminal Gazebo Drone Stack (Locked @ 10.0 Hz):"
+  echo "  Terminal 1: SENSEFUSION_ARTIFACTS_DIR=sim/gazebo_bridge/artifacts_drone ./run.sh"
+  echo "  Terminal 2: ./sim/gazebo_bridge/run_gazebo_demo.sh (or add --viewer for Cockpit window)"
+  echo "  Note: Backend automatically deduplicates browser webcam frames when GAZEBO X500 is active!"
   echo ""
 fi
 
@@ -130,9 +133,14 @@ setsid ros2 run ros_gz_bridge parameter_bridge \
   /drone/imu@sensor_msgs/msg/Imu[gz.msgs.IMU \
   /drone/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan \
   /drone/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry \
+  /drone/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist \
   >/tmp/sensefusion_ros_gz_bridge.log 2>&1 &
 PID_ROS_BRIDGE=$!
 sleep 1.5
 
-echo "[SenseFusion Gazebo Demo] Starting ROS 2 -> SenseFusion bridge node (Ctrl+C to stop)..."
-python3 "$SCRIPT_DIR/bridge_node.py" "${BRIDGE_ARGS[@]}"
+echo "[SenseFusion Gazebo Demo] Starting ROS 2 -> SenseFusion bridge node (Ctrl+C or 'q' to stop)..."
+if [[ -r /dev/tty ]]; then
+  python3 "$SCRIPT_DIR/bridge_node.py" "${BRIDGE_ARGS[@]}" </dev/tty
+else
+  python3 "$SCRIPT_DIR/bridge_node.py" "${BRIDGE_ARGS[@]}"
+fi

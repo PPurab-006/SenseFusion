@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+
+
+def get_artifacts_dir() -> Path:
+    """Resolve artifacts directory, honoring optional SENSEFUSION_ARTIFACTS_DIR override."""
+    override = os.getenv("SENSEFUSION_ARTIFACTS_DIR", "").strip()
+    if override:
+        p = Path(override)
+        return p if p.is_absolute() else (PROJECT_ROOT / p).resolve()
+    return PROJECT_ROOT / "artifacts"
+
+
+ARTIFACTS_DIR = get_artifacts_dir()
 
 PHYSICS_SEED: int = 42
 
@@ -87,3 +100,21 @@ FAULT_SCORE_KEYS: tuple[str, ...] = (
 
 DEFAULT_RELIABILITY_MISSING_THRESHOLD: float = 0.25
 DEFAULT_RELIABILITY_DEGRADED_THRESHOLD: float = 0.75
+
+
+def load_domain_metadata(artifacts_dir: Path | None = None) -> tuple[str, list[str]]:
+    """Load optional domain_metadata.json (falling back cleanly to STREET_HAZARD)."""
+    art_dir = artifacts_dir or get_artifacts_dir()
+    default_classes = [SCENE_CLASSES[i] for i in range(NUM_CLASSES)]
+    meta_path = art_dir / "domain_metadata.json"
+    if meta_path.exists():
+        try:
+            raw = json.loads(meta_path.read_text(encoding="utf-8"))
+            domain = str(raw.get("domain") or "STREET_HAZARD")
+            cls_names = raw.get("class_names")
+            if isinstance(cls_names, list) and len(cls_names) == NUM_CLASSES:
+                return domain, [str(c) for c in cls_names]
+            return domain, default_classes
+        except Exception:
+            pass
+    return "STREET_HAZARD", default_classes

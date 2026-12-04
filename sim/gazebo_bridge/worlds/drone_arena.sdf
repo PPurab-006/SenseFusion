@@ -250,15 +250,11 @@
       </link>
     </model>
 
-    <!-- Moving Hazard Column Sweeping North Bay (Non-Intersecting with Drone Corridor) -->
+    <!-- Moving Hazard Column Sweeping North Bay (Kinematic Loop) -->
     <model name="moving_hazard">
-      <pose>0 2.4 0.9 0 0 0</pose>
+      <pose>-1.2 2.8 0.9 0 0 0</pose>
       <link name="hazard_link">
         <gravity>0</gravity>
-        <velocity_decay>
-          <linear>0.4</linear>
-          <angular>0.4</angular>
-        </velocity_decay>
         <inertial>
           <mass>2.0</mass>
           <inertia>
@@ -266,11 +262,8 @@
             <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
           </inertia>
         </inertial>
-        <collision name="col">
-          <geometry><box><size>0.8 0.8 1.8</size></box></geometry>
-        </collision>
         <visual name="vis">
-          <geometry><box><size>0.8 0.8 1.8</size></box></geometry>
+          <geometry><box><size>0.85 0.85 1.8</size></box></geometry>
           <material>
             <ambient>0.96 0.25 0.37 1</ambient>
             <diffuse>0.96 0.25 0.37 1</diffuse>
@@ -278,41 +271,27 @@
         </visual>
       </link>
       <plugin
-        filename="gz-sim-trajectory-follower-system"
-        name="gz::sim::systems::TrajectoryFollower">
+        filename="gz-sim-velocity-control-system"
+        name="gz::sim::systems::VelocityControl">
         <link_name>hazard_link</link_name>
-        <loop>true</loop>
-        <force>2.4</force>
-        <torque>1.5</torque>
-        <range_tolerance>0.45</range_tolerance>
-        <waypoints>
-          <waypoint>-1.2 2.4</waypoint>
-          <waypoint>1.2 2.4</waypoint>
-          <waypoint>0.0 3.9</waypoint>
-        </waypoints>
+        <initial_linear>0.48 0 0</initial_linear>
+        <initial_angular>0 0 0.32</initial_angular>
       </plugin>
     </model>
 
-    <!-- SenseFusion Real x500 + mono_cam Quadcopter Rig (Smooth Slalom Patrol @ z = 1.60m) -->
+    <!-- SenseFusion Real x500 + mono_cam Quadcopter Rig (Kinematic 6-DOF Control @ z ≈ 1.60m) -->
     <model name="sensefusion_drone">
-      <pose>-5.6 -0.2 1.60 0 0 0</pose>
+      <pose>-4.6 -1.6 1.60 0 0 0.35</pose>
       <self_collide>false</self_collide>
       <link name="chassis">
         <gravity>0</gravity>
-        <velocity_decay>
-          <linear>0.002</linear>
-          <angular>0.01</angular>
-        </velocity_decay>
         <inertial>
           <mass>2.0</mass>
           <inertia>
-            <ixx>2.5</ixx><iyy>2.5</iyy><izz>0.05</izz>
+            <ixx>2.5</ixx><iyy>2.5</iyy><izz>0.25</izz>
             <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
           </inertia>
         </inertial>
-        <collision name="body_col">
-          <geometry><sphere><radius>0.26</radius></sphere></geometry>
-        </collision>
 
         <!-- Real PX4 x500 Carbon-Fiber Airframe & 5010 Motor Bases -->
         <visual name="x500_airframe">
@@ -320,7 +299,7 @@
           <geometry>
             <mesh>
               <scale>1.25 1.25 1.25</scale>
-              <uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/NXP-HGD-CF.dae</uri>
+              <uri>model://x500_base/meshes/NXP-HGD-CF.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -329,7 +308,7 @@
           <geometry>
             <mesh>
               <scale>1.25 1.25 1.25</scale>
-              <uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Base.dae</uri>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -338,7 +317,7 @@
           <geometry>
             <mesh>
               <scale>1.25 1.25 1.25</scale>
-              <uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Base.dae</uri>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -347,7 +326,7 @@
           <geometry>
             <mesh>
               <scale>1.25 1.25 1.25</scale>
-              <uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Base.dae</uri>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -356,7 +335,7 @@
           <geometry>
             <mesh>
               <scale>1.25 1.25 1.25</scale>
-              <uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Base.dae</uri>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -459,15 +438,15 @@
         <gravity>0</gravity>
         <self_collide>false</self_collide>
         <pose>0.2175 -0.2175 0.075 0 0 0</pose>
-        <inertial><mass>0.015</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>2e-5</izz></inertia></inertial>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
         <visual name="rotor_0_prop">
           <pose>-0.027 -0.183 -0.020 0 0 0</pose>
-          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
           <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
         </visual>
         <visual name="rotor_0_bell">
           <pose>0 0 -0.040 0 0 0</pose>
-          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
         </visual>
       </link>
       <joint name="rotor_0_joint" type="revolute">
@@ -479,15 +458,15 @@
         <gravity>0</gravity>
         <self_collide>false</self_collide>
         <pose>-0.2175 0.2175 0.075 0 0 0</pose>
-        <inertial><mass>0.015</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>2e-5</izz></inertia></inertial>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
         <visual name="rotor_1_prop">
           <pose>-0.027 -0.183 -0.020 0 0 0</pose>
-          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
           <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
         </visual>
         <visual name="rotor_1_bell">
           <pose>0 0 -0.040 0 0 0</pose>
-          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
         </visual>
       </link>
       <joint name="rotor_1_joint" type="revolute">
@@ -499,15 +478,15 @@
         <gravity>0</gravity>
         <self_collide>false</self_collide>
         <pose>0.2175 0.2175 0.075 0 0 0</pose>
-        <inertial><mass>0.015</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>2e-5</izz></inertia></inertial>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
         <visual name="rotor_2_prop">
           <pose>-0.027 -0.183 -0.020 0 0 0</pose>
-          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
           <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
         </visual>
         <visual name="rotor_2_bell">
           <pose>0 0 -0.040 0 0 0</pose>
-          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
         </visual>
       </link>
       <joint name="rotor_2_joint" type="revolute">
@@ -519,15 +498,15 @@
         <gravity>0</gravity>
         <self_collide>false</self_collide>
         <pose>-0.2175 -0.2175 0.075 0 0 0</pose>
-        <inertial><mass>0.015</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>2e-5</izz></inertia></inertial>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
         <visual name="rotor_3_prop">
           <pose>-0.027 -0.183 -0.020 0 0 0</pose>
-          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
           <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
         </visual>
         <visual name="rotor_3_bell">
           <pose>0 0 -0.040 0 0 0</pose>
-          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>file:///home/purab/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
         </visual>
       </link>
       <joint name="rotor_3_joint" type="revolute">
@@ -549,28 +528,14 @@
         <joint_name>rotor_3_joint</joint_name><initial_velocity>-32.0</initial_velocity>
       </plugin>
 
-      <!-- Smooth Obstacle-Free Slalom Patrol Loop Through Archways (~1.4 m/s, z = 1.60m) -->
+      <!-- Kinematic VelocityControl (No Dynamic Tipping Torque, Accepts /drone/cmd_vel) -->
       <plugin
-        filename="gz-sim-trajectory-follower-system"
-        name="gz::sim::systems::TrajectoryFollower">
+        filename="gz-sim-velocity-control-system"
+        name="gz::sim::systems::VelocityControl">
         <link_name>chassis</link_name>
-        <loop>true</loop>
-        <force>8.5</force>
-        <torque>4.0</torque>
-        <range_tolerance>0.85</range_tolerance>
-        <bearing_tolerance>0.35</bearing_tolerance>
-        <zero_vel_on_bearing_reached>false</zero_vel_on_bearing_reached>
-        <waypoints>
-          <waypoint>-3.6 0.0</waypoint>
-          <waypoint>-1.2 -0.65</waypoint>
-          <waypoint>1.4 0.65</waypoint>
-          <waypoint>4.5 0.0</waypoint>
-          <waypoint>6.8 -1.4</waypoint>
-          <waypoint>4.8 -3.5</waypoint>
-          <waypoint>0.0 -3.7</waypoint>
-          <waypoint>-4.8 -3.5</waypoint>
-          <waypoint>-6.8 -1.4</waypoint>
-        </waypoints>
+        <topic>/drone/cmd_vel</topic>
+        <initial_linear>1.35 0 0</initial_linear>
+        <initial_angular>0 0 0.28</initial_angular>
       </plugin>
 
       <!-- Odometry Publisher for Synthetic Rotor-RPM Acoustic Proxy -->
