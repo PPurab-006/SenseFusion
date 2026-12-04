@@ -177,12 +177,12 @@ class StreamManager:
 
     async def switch_model_domain(self, domain: str) -> StreamState:
         """Hot-swap active DECF model domain between STREET_HAZARD and DRONE_GAZEBO."""
-        from backend.core.config import ROOT_DIR
+        repo_root = Path(__file__).resolve().parents[2]
 
         if domain == "DRONE_GAZEBO":
-            target_dir = ROOT_DIR / "sim" / "gazebo_bridge" / "artifacts_drone"
+            target_dir = repo_root / "sim" / "gazebo_bridge" / "artifacts_drone"
         elif domain == "STREET_HAZARD":
-            target_dir = ROOT_DIR / "artifacts"
+            target_dir = repo_root / "artifacts"
         else:
             raise ValueError(f"Unsupported domain: {domain}")
 
