@@ -180,6 +180,10 @@ class StreamManager:
         repo_root = Path(__file__).resolve().parents[2]
 
         if domain == "DRONE_GAZEBO":
+            if (time.monotonic() - self._last_gazebo_ingest_t) > 5.0:
+                raise ValueError(
+                    "Gazebo drone simulation not detected. Start Gazebo + bridge_node.py first."
+                )
             target_dir = repo_root / "sim" / "gazebo_bridge" / "artifacts_drone"
         elif domain == "STREET_HAZARD":
             target_dir = repo_root / "artifacts"
@@ -223,7 +227,20 @@ class StreamManager:
             self.step = 0
             self._live_step_counter = 0
             self._last_packet = None
+            if self.pipeline.domain_name == "STREET_HAZARD":
+                self.mode = StreamMode.REPLAY
+                self._last_external_ingest_t = 0.0
+                self.active_source = "replay_sim"
+                self.source_label = "REPLAY SIM"
+                self.modality_origins = self._default_origins_for_source("replay_sim")
             self._frame_iter = self._build_episode_iter()
+            self._emit_event(
+                self.step,
+                0,
+                "scenario_change",
+                EventSeverity.INFO,
+                f"Switched active model domain to {self.pipeline.domain_name}.",
+            )
             return self.get_stream_state()
 
     def _scenario_faults(self, scenario_id: str) -> list[FaultSpec]:
@@ -770,14 +787,21 @@ class StreamManager:
             now_t = time.monotonic()
             req_source = payload.source_id or ("webcam_mic" if from_ws else "webcam_mic")
 
+            if req_source == "gazebo_x500":
+                self._last_gazebo_ingest_t = now_t
+                if self.pipeline.domain_name != "DRONE_GAZEBO":
+                    if self._last_packet is not None:
+                        return self._last_packet
+                    raise ValueError(
+                        "Gazebo stream ignored while STREET_HAZARD is active."
+                    )
+
             # Prevent 20 Hz dual-producer collision: ignore browser webcam/WS frames while Gazebo streams
             if (now_t - self._last_gazebo_ingest_t) < 1.2 and req_source != "gazebo_x500":
                 if self._last_packet is not None:
                     return self._last_packet
 
             self._last_external_ingest_t = now_t
-            if req_source == "gazebo_x500":
-                self._last_gazebo_ingest_t = now_t
 
             self.active_source = req_source
             self.source_label = payload.source_label or (

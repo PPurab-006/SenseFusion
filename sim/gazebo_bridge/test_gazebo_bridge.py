@@ -132,7 +132,8 @@ def test_fault_injector_modes_and_scripted_choreography() -> None:
 
 
 def test_e2e_mock_gazebo_to_fastapi_observed_and_vision_blackout() -> None:
-    app = create_app(artifacts_dir=ARTIFACTS_DIR)
+    drone_art_dir = Path(__file__).resolve().parent / "artifacts_drone"
+    app = create_app(artifacts_dir=drone_art_dir)
     with TestClient(app) as client:
         poster = _TestClientPoster(client)
         assert poster.switch_to_live_edge()
