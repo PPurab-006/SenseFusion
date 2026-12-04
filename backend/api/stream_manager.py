@@ -224,11 +224,6 @@ class StreamManager:
             self._live_step_counter = 0
             self._last_packet = None
             self._frame_iter = self._build_episode_iter()
-            self._append_event(
-                "domain_switch",
-                None,
-                f"Switched active model domain to {self.pipeline.domain_name}.",
-            )
             return self.get_stream_state()
 
     def _scenario_faults(self, scenario_id: str) -> list[FaultSpec]:
