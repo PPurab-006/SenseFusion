@@ -111,9 +111,14 @@ export function ModalityCard({
             {status}
           </span>
 
-          {origin === "OBSERVED" && (
+          {origin === "OBSERVED" && isLiveEdge && (modality === "vision" || modality === "audio") && (
             <span className="rounded border border-emerald-500/35 bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
               LIVE SENSOR
+            </span>
+          )}
+          {origin === "OBSERVED" && !isLiveEdge && (
+            <span className="rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+              SIMULATED
             </span>
           )}
           {origin === "AI_INFERRED" && (

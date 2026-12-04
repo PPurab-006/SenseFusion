@@ -41,9 +41,9 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 | **Model / Provider** | Local PyTorch (`cuda`) + Optional Google GenAI SDK (`google-genai`) |
 | **Datasets** | `CoupledEnvironmentSimulator` (`PHYSICS_SEED=42`, hash `fa46d4f6d43a...`): 4 modalities × 6 features (24D), 5 classes, `4000` train / `800` val / `1500` cal / `1500` test |
 | **Training Details** | `45` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `33.505s` |
-| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `497.0` prompt + `376.67` output = `873.67` total tokens (`mode=live_api`) |
+| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `497.0` prompt + `376.67` output = `873.67` total tokens (`mode=live_api`, `2348.191 ms` mean latency) |
 | **End-to-End Latency** | Pipeline CPU `p50=1.851 ms`, `p95=2.053 ms` (mean `1.924 ms/frame`) |
-| **GPU & VRAM** | `NVIDIA GeForce RTX 3050 4GB Laptop GPU` (`PyTorch 2.14.0+cu130`), peak allocated memory `45.83 MB` |
+| **Hardware & Memory** | Trained on `NVIDIA GeForce RTX 3050 4GB Laptop GPU` (`PyTorch 2.14.0+cu130`, `45.83 MB` peak training memory); pipeline latency (`1.851 ms` p50 / `2.053 ms` p95) measured on CPU |
 | **Multimodal Pipeline** | 4 residual encoders $\to$ 4-token MBT bottleneck $\to$ heteroscedastic reconstructors $\to$ per-modality + global Dirichlet heads $\to$ exact Dempster-Shafer fusion $\to$ 15-subset Mondrian CP |
 
 ### 3-Scenario LLM Narrator Telemetry (`0` LLM tokens/frame in live 10 Hz loop)

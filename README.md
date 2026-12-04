@@ -46,7 +46,7 @@
 
 ## Measured Benchmark Results
 
-All metrics are measured from [benchmark_results.json](artifacts/benchmark_results.json) and [llm_token_telemetry.json](artifacts/llm_token_telemetry.json) on `N = 1,500` held-out test samples (`PHYSICS_SEED = 42`, `NVIDIA GeForce RTX 3050 4GB Laptop GPU`, `PyTorch 2.14.0+cu130`).
+All metrics are measured from [benchmark_results.json](artifacts/benchmark_results.json) and [llm_token_telemetry.json](artifacts/llm_token_telemetry.json) on `N = 1,500` held-out test samples (`PHYSICS_SEED = 42`, `PyTorch 2.14.0+cu130`). Trained on **NVIDIA GeForce RTX 3050 4GB Laptop GPU** (`45.83 MB` peak training memory); pipeline latency (`1.851 ms` p50 / `2.053 ms` p95) measured on **CPU**.
 
 | Benchmark Metric | SenseFusion DECF | Baseline / Target | Improvement / Status |
 | :--- | :---: | :---: | :--- |
@@ -59,8 +59,8 @@ All metrics are measured from [benchmark_results.json](artifacts/benchmark_resul
 | **Monotonic Epistemic Vacuity ($u$)** | `0.0030 → 0.0090 → 0.0319 → 0.1425` | Strictly increasing `4→3→2→1` | Missing $u^{(m)} = 1.0000$ exact |
 | **3-Stage Post-Outage Bias Reduction** | **0.2962** | 1.7203 (Naive Snap-Back) | **-82.78%** bias error |
 | **3-Stage Re-Entry Step Jump Cut** | **0.9616** | 5.6786 (Naive Snap-Back) | **-83.07%** shock cut |
-| **End-to-End CPU Inference Latency** | **1.851 ms** p50 / **2.053 ms** p95 | `< 15.0 ms` target | **0 LLM tokens/frame** in live loop |
-| **On-Demand LLM Narrator (3 Scenarios)** | **596.33** mean tokens (`0.097 ms` fallback) | Strictly on-demand | `gemini-2.5-flash` / `rule-grounded-v1` |
+| **End-to-End CPU Inference Latency** | **1.851 ms** p50 / **2.053 ms** p95 (CPU) | `< 15.0 ms` target | **0 LLM tokens/frame** in live loop (GPU used only for training) |
+| **On-Demand LLM Narrator (3 Scenarios)** | **873.67** mean tokens (`2348.19 ms` mean `live_api`) | Strictly on-demand | `gemini-2.5-flash` (`497.0` prompt + `376.67` output) |
 
 See [LIMITATIONS.md](LIMITATIONS.md) for documented boundaries (synthetic coupled corpus, `LIVE_EDGE` synthetic companions, finite-sample conformal variance, and matched-capacity `ModDrop MLP` scope).
 

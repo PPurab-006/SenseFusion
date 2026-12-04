@@ -331,9 +331,9 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 | **Model / Provider** | Local PyTorch (`{telem['device']}`) + Optional Google GenAI SDK (`google-genai`) |
 | **Datasets** | `CoupledEnvironmentSimulator` (`PHYSICS_SEED={stats['physics_seed']}`, hash `{stats['physics_hash'][:12]}...`): 4 modalities × 6 features (24D), 5 classes, `{stats['n_train']}` train / `{stats['n_val']}` val / `{stats['n_cal']}` cal / `{stats['n_test']}` test |
 | **Training Details** | `{telem['epochs']}` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `{telem['training_time_sec']}s` |
-| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `{agg_llm['mean_prompt_tokens']}` prompt + `{agg_llm['mean_output_tokens']}` output = `{agg_llm['mean_total_tokens']}` total tokens (`mode={llm_telem['execution_mode']}`) |
+| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `{agg_llm['mean_prompt_tokens']}` prompt + `{agg_llm['mean_output_tokens']}` output = `{agg_llm['mean_total_tokens']}` total tokens (`mode={llm_telem['execution_mode']}`, `{agg_llm['mean_latency_ms']} ms` mean latency) |
 | **End-to-End Latency** | Pipeline CPU `p50={lat['p50_latency_ms']} ms`, `p95={lat['p95_latency_ms']} ms` (mean `{lat['mean_latency_ms']} ms/frame`) |
-| **GPU & VRAM** | `{telem['gpu_name']}` (`PyTorch {telem['pytorch_version']}`), peak allocated memory `{telem['peak_memory_mb']} MB` |
+| **Hardware & Memory** | Trained on `{telem['gpu_name']}` (`PyTorch {telem['pytorch_version']}`, `{telem['peak_memory_mb']} MB` peak training memory); pipeline latency (`{lat['p50_latency_ms']} ms` p50 / `{lat['p95_latency_ms']} ms` p95) measured on CPU |
 | **Multimodal Pipeline** | 4 residual encoders $\\to$ 4-token MBT bottleneck $\\to$ heteroscedastic reconstructors $\\to$ per-modality + global Dirichlet heads $\\to$ exact Dempster-Shafer fusion $\\to$ 15-subset Mondrian CP |
 
 ### 3-Scenario LLM Narrator Telemetry (`0` LLM tokens/frame in live 10 Hz loop)

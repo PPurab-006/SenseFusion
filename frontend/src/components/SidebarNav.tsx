@@ -78,7 +78,7 @@ export function SidebarNav({
                     SenseFusion
                   </span>
                   <span className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
-                    Edge-01
+                    v1.0
                   </span>
                 </div>
                 <div className="truncate text-[9px] font-medium uppercase tracking-widest text-[#71717A]">
@@ -187,7 +187,7 @@ export function SidebarNav({
         {collapsed ? (
           <div
             className="flex flex-col items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0C0C0E] py-2.5"
-            title={`Stream ${connected ? "LIVE" : "RECONNECTING"} · ${streamState.fps_actual.toFixed(1)} Hz`}
+            title={`Stream ${connected ? (isLiveEdge ? "LIVE" : "REPLAY") : "RECONNECTING"} · ${streamState.fps_actual.toFixed(1)} Hz`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
@@ -208,7 +208,9 @@ export function SidebarNav({
                   }`}
                 />
                 <span className={connected ? "text-emerald-400" : "text-rose-400"}>
-                  {connected ? `LIVE · ${streamState.fps_actual.toFixed(1)} Hz` : "RECONNECTING"}
+                  {connected
+                    ? `${isLiveEdge ? "LIVE" : "REPLAY"} · ${streamState.fps_actual.toFixed(1)} Hz`
+                    : "RECONNECTING"}
                 </span>
               </div>
               <span className="font-mono-tabular text-[#71717A]">

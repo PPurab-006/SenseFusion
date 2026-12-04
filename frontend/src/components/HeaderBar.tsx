@@ -65,7 +65,9 @@ export function HeaderBar({
                 connected ? "bg-[#10B981]" : "bg-[#F43F5E]"
               }`}
             />
-            {isLiveEdge ? "LIVE EDGE" : `STEP ${streamState.step}`}
+            {isLiveEdge
+              ? `LIVE · ${streamState.fps_actual.toFixed(1)} Hz`
+              : `REPLAY · ${streamState.fps_actual.toFixed(1)} Hz · STEP ${streamState.step}`}
           </span>
 
           {/* Compact Mobile Nav Fallback (< lg screens) */}
