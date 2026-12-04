@@ -18,6 +18,9 @@ frontend/tsconfig.tsbuildinfo
 .DS_Store
 *.log
 
+# Demo studio video outputs & staging artifacts
+demo_studio/
+
 # Keep trained artifacts & submission exports tracked
 !artifacts/
 !artifacts/*.json

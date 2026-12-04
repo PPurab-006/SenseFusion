@@ -51,13 +51,13 @@ export function VacuityAttributionPanel({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+          <h2 className="heading-tight text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
             Vacuity & Dempster Attribution
           </h2>
-          <p className="text-[10px] text-zinc-500">
+          <p className="text-[10px] text-[#71717A]">
             Subjective Logic Dirichlet uncertainty (u = K / S)
           </p>
         </div>
@@ -104,7 +104,7 @@ export function VacuityAttributionPanel({
                   {u.toFixed(3)}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#09090B]">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#121215]">
                 <div
                   className={`h-full transition-all duration-150 ${barColor}`}
                   style={{ width: `${pct}%` }}
@@ -116,7 +116,7 @@ export function VacuityAttributionPanel({
       </div>
 
       {/* Primary Driver Callout */}
-      <div className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-2 text-[11px] text-zinc-300">
+      <div className="rounded-md border border-white/[0.06] bg-[#121215] px-2.5 py-2 text-[11px] text-zinc-300">
         <span className="font-semibold text-zinc-100">Driver: </span>
         {driverCallout}
       </div>

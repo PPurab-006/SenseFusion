@@ -75,14 +75,14 @@ export function IncidentBriefDrawer({
       aria-label="On-Demand LLM Epistemic Operator Brief"
       className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[1px]"
     >
-      <div className="flex h-full w-full max-w-lg flex-col border-l border-[#27272A] bg-[#111114] text-[#FAFAFA] shadow-2xl">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[#27272A] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+            <h2 className="heading-tight text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
               On-Demand Epistemic Operator Brief
             </h2>
-            <p className="text-[10px] text-zinc-400">
+            <p className="text-[10px] text-[#71717A]">
               Thin Narrator · 0 LLM tokens/frame in 10 Hz perception loop
             </p>
           </div>
@@ -91,14 +91,14 @@ export function IncidentBriefDrawer({
               type="button"
               disabled={isLoading}
               onClick={() => void loadBrief()}
-              className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-zinc-500 disabled:opacity-50"
+              className="rounded-md border border-white/[0.08] bg-[#121215] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-white/[0.16] hover:bg-[#16161A] disabled:opacity-50"
             >
               {isLoading ? "Synthesizing..." : "Refresh Brief"}
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-[#27272A] bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-100"
+              className="rounded-md border border-white/[0.08] bg-[#0C0C0E] px-2 py-1 text-[11px] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-100"
             >
               Close
             </button>
@@ -123,7 +123,7 @@ export function IncidentBriefDrawer({
             brief && (
               <>
                 {/* Gate + Headline + Summary */}
-                <div className="rounded-lg border border-[#27272A] bg-[#09090B] p-3.5">
+                <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
                       className={`font-mono-tabular rounded border px-2 py-0.5 text-[10px] font-bold ${
@@ -181,7 +181,7 @@ export function IncidentBriefDrawer({
                 </div>
 
                 {/* Driver & Recommended Operator Action */}
-                <div className="flex flex-col gap-2 rounded-lg border border-[#27272A] bg-[#09090B] p-3 text-xs">
+                <div className="flex flex-col gap-2 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-3 text-xs">
                   <div>
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                       Dominant Uncertainty Driver
@@ -190,7 +190,7 @@ export function IncidentBriefDrawer({
                       {brief.dominant_uncertainty_source}
                     </p>
                   </div>
-                  <div className="border-t border-[#27272A] pt-2">
+                  <div className="border-t border-white/[0.06] pt-2">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                       Recommended Operator Action
                     </span>
@@ -201,7 +201,7 @@ export function IncidentBriefDrawer({
                 </div>
 
                 {/* Live Telemetry Strip */}
-                <div className="font-mono-tabular grid grid-cols-3 gap-2 rounded border border-[#27272A] bg-[#09090B] p-2.5 text-[10px]">
+                <div className="font-mono-tabular grid grid-cols-3 gap-2 rounded-lg border border-white/[0.08] bg-[#121215] p-2.5 text-[10px]">
                   <div>
                     <span className="text-zinc-500">PROVIDER</span>
                     <div className="truncate text-zinc-200">
@@ -228,7 +228,7 @@ export function IncidentBriefDrawer({
 
           {/* Collapsible 3-Scenario SNH'26 Token Log */}
           {telemetry && (
-            <div className="rounded-lg border border-[#27272A] bg-[#09090B]">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E]">
               <button
                 type="button"
                 onClick={() => setShowLog((v) => !v)}

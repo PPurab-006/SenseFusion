@@ -15,6 +15,7 @@ This document states the exact operational boundaries, statistical assumptions, 
 ## 3. Finite-Sample Mondrian Conformal Coverage Variance
 - With target miscoverage $\alpha = 0.10$ (**90% nominal target**) and `N = 1,500` test samples stratified across 15 sensor subsets, finite-sample concentration induces slight subset-to-subset variance: DECF achieves **92.91%** mean 15-subset coverage with an empirical worst-case subset floor of **88.60%** (`Audio` alone, `0100`, vs. `83.47%` under Marginal Split-CP on `0010`).
 - Accordingly, SenseFusion explicitly reports **`90% NOMINAL TARGET (88.6% EMPIRICAL FLOOR)`** across the cockpit and benchmark views rather than claiming an exact finite-sample hard floor of $\ge 90.0\%$ on every isolated singleton subset.
+- **Set-Size Adaptation on High-Uncertainty Masks:** Average conformal set size is `1.00` on 12 of 15 subsets (where multi-sensor accuracy—and Vision-only `1000`—already exceeds `90%`), so the conformal layer actively widens prediction sets on the 3 single-sensor subsets where uncertainty rises (`Audio` `0100`: `1.05`, `IMU` `0010`: `1.21`, `Proximity` `0001`: `1.02`).
 
 ## 4. Supervised Baseline Context (`ModDrop MLP`)
 - In matched-capacity benchmarks (`backend/core/train.py`), a standard softmax MLP trained with the exact same `ModDrop` schedule (**`ModDrop MLP`**) matches raw partial-modality classification accuracy (**92.11%** vs. DECF **92.04%**, and **95.47%** vs. **95.00%** full).

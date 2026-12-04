@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+from google.genai.errors import APIError
+
 logger = logging.getLogger(__name__)
 
 from backend.api.schemas import IncidentBrief, NarratorTelemetry, SystemEvent
@@ -48,7 +50,7 @@ class EpistemicNarrator:
         self,
         model_name: str = "gemini-2.5-flash",
         allow_live: bool = True,
-        timeout_ms: int = 8000,
+        timeout_ms: int = 20000,
     ) -> None:
         self.model_name = model_name
         self.allow_live = allow_live
@@ -251,7 +253,8 @@ class EpistemicNarrator:
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
                         temperature=0.2,
-                        max_output_tokens=320,
+                        max_output_tokens=512,
+                        thinking_config=types.ThinkingConfig(thinking_budget=0),
                     ),
                 )
                 parsed = json.loads(response.text)
@@ -281,7 +284,7 @@ class EpistemicNarrator:
                         timestamp_ms=latest.timestamp_ms,
                     ),
                 )
-            except (ImportError, ValueError, KeyError, RuntimeError, TimeoutError, OSError) as exc:
+            except (APIError, ImportError, ValueError, KeyError, RuntimeError, TimeoutError, OSError) as exc:
                 # Fall back seamlessly without interrupting operational serving
                 logger.debug("Gemini API call unavailable; falling back to local synthesizer: %s", exc)
 
@@ -291,6 +294,7 @@ class EpistemicNarrator:
 def run_narrator_scenarios(
     artifacts_dir: Optional[Path] = None,
     allow_live: bool = True,
+    output_path: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Run EpistemicNarrator across 3 canonical incident scenarios and save telemetry."""
     art_dir = artifacts_dir or ARTIFACTS_DIR
@@ -387,7 +391,7 @@ def run_narrator_scenarios(
         },
     }
 
-    out_path = art_dir / "llm_token_telemetry.json"
+    out_path = output_path if output_path is not None else (art_dir / "llm_token_telemetry.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out_payload, indent=2), encoding="utf-8")
     return out_payload

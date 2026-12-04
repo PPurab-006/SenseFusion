@@ -51,12 +51,12 @@ export function ModalityCard({
 
   const borderAccent =
     origin === "AI_INFERRED"
-      ? "border-amber-500/45"
+      ? "border-amber-500/35"
       : origin === "BLENDED_RECALIBRATING"
-        ? "border-cyan-500/45"
+        ? "border-cyan-500/35"
         : status === "DEGRADED"
-          ? "border-amber-500/35"
-          : "border-[#27272A]";
+          ? "border-amber-500/30"
+          : "border-white/[0.08]";
 
   const reliabilityBarColor =
     reliability >= 0.75
@@ -70,7 +70,7 @@ export function ModalityCard({
 
   return (
     <div
-      className={`flex flex-col gap-2.5 rounded-lg border ${borderAccent} bg-[#111114] p-3.5 transition-colors`}
+      className={`flex flex-col gap-3 rounded-xl border ${borderAccent} bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]`}
     >
       {/* Top Row: Title + Status + Origin + Fault */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,22 +85,22 @@ export function ModalityCard({
             }`}
           />
           <div>
-            <h3 className="text-xs font-semibold tracking-wide text-[#FAFAFA]">
+            <h3 className="heading-tight text-xs font-semibold text-[#FAFAFA]">
               {meta.label}
             </h3>
-            <p className="text-[10px] text-zinc-500">{meta.subtitle}</p>
+            <p className="text-[10px] text-[#71717A]">{meta.subtitle}</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {isLiveEdge &&
             (modality === "vibration_imu" || modality === "proximity_env") && (
-              <span className="rounded border border-zinc-700/80 bg-[#18181B] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
+              <span className="rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
                 SYNTHETIC COMPANION
               </span>
             )}
           {fault !== "NONE" && (
-            <span className="font-mono-tabular rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
+            <span className="font-mono-tabular rounded border border-rose-500/40 bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-rose-400">
               {fault}
             </span>
           )}
@@ -112,17 +112,17 @@ export function ModalityCard({
           </span>
 
           {origin === "OBSERVED" && (
-            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+            <span className="rounded border border-emerald-500/35 bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
               LIVE SENSOR
             </span>
           )}
           {origin === "AI_INFERRED" && (
-            <span className="rounded border border-amber-500/50 bg-[#18181B] px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+            <span className="rounded border border-amber-500/45 bg-[#121215] px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
               AI-INFERRED
             </span>
           )}
           {origin === "BLENDED_RECALIBRATING" && (
-            <span className="rounded border border-cyan-500/50 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+            <span className="rounded border border-cyan-500/45 bg-[#121215] px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
               RECALIBRATING
             </span>
           )}
@@ -135,7 +135,7 @@ export function ModalityCard({
           <span className="text-[10px] uppercase tracking-wider text-zinc-400">
             Rel
           </span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#121215]">
             <div
               className={`h-full transition-all duration-150 ${reliabilityBarColor}`}
               style={{ width: `${Math.round(reliability * 100)}%` }}
@@ -176,7 +176,7 @@ export function ModalityCard({
             aria-label={`${meta.label} feature channel`}
             value={channelIdx}
             onChange={(e) => setChannelIdx(Number(e.target.value))}
-            className="font-mono-tabular rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[10px] text-zinc-200 outline-none focus:border-zinc-500"
+            className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-200 outline-none focus:border-white/[0.20]"
           >
             {featureNames.map((fname, idx) => (
               <option key={fname} value={idx}>
@@ -204,10 +204,10 @@ export function ModalityCard({
               key={fname}
               type="button"
               onClick={() => setChannelIdx(idx)}
-              className={`flex items-center justify-between rounded border px-1.5 py-1 text-left transition-colors ${
+              className={`flex items-center justify-between rounded border px-2 py-1 text-left transition-colors ${
                 isSelected
-                  ? "border-zinc-600 bg-[#18181B]"
-                  : "border-[#27272A]/70 bg-[#09090B]/60 hover:border-zinc-700"
+                  ? "border-white/[0.16] bg-[#16161A]"
+                  : "border-white/[0.06] bg-[#121215]/75 hover:border-white/[0.14]"
               }`}
             >
               <span className="truncate text-[9px] text-zinc-400">{fname}</span>
@@ -257,7 +257,7 @@ export function ModalityCard({
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between border-t border-[#27272A]/80 pt-1.5 text-[10px]">
+        <div className="flex items-center justify-between border-t border-white/[0.06] pt-2 text-[10px]">
           {origin === "OBSERVED" ? (
             <span className="text-zinc-400">
               Direct physical observation ·{" "}

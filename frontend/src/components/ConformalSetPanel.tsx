@@ -13,17 +13,17 @@ export function ConformalSetPanel({ latest }: ConformalSetPanelProps) {
   const predClass = latest?.predicted_class ?? 0;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+          <h2 className="heading-tight text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
             Dirichlet Probs & Conformal Set
           </h2>
-          <p className="text-[10px] text-zinc-500">
+          <p className="text-[10px] text-[#71717A]">
             Classes satisfying 1 - π_k + λ·u ≤ q̂_s
           </p>
         </div>
-        <span className="font-mono-tabular rounded border border-[#27272A] bg-[#18181B] px-2 py-0.5 text-[11px] font-semibold text-zinc-200">
+        <span className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-2 py-0.5 text-[11px] font-semibold text-zinc-200">
           |C(x,s)| = {cset.size}
         </span>
       </div>
@@ -66,7 +66,7 @@ export function ConformalSetPanel({ latest }: ConformalSetPanelProps) {
                 </span>
               </div>
 
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#09090B]">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#121215]">
                 <div
                   className={`h-full transition-all duration-150 ${
                     isPred

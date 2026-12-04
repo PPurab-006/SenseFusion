@@ -9,21 +9,21 @@ interface OperationalGateBannerProps {
 
 const GATE_STYLES = {
   AUTONOMOUS: {
-    border: "border-emerald-500/45",
-    badge: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-    dot: "bg-emerald-400",
+    border: "border-white/[0.08]",
+    badge: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+    dot: "bg-[#10B981]",
     label: "AUTONOMOUS",
   },
   INFERRED_ADVISORY: {
-    border: "border-amber-500/45",
-    badge: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-    dot: "bg-amber-400",
+    border: "border-amber-500/35",
+    badge: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+    dot: "bg-[#F59E0B]",
     label: "INFERRED ADVISORY",
   },
   SAFE_DEFER: {
-    border: "border-rose-500/50",
-    badge: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-    dot: "bg-rose-400",
+    border: "border-rose-500/45",
+    badge: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+    dot: "bg-[#F43F5E]",
     label: "SAFE DEFER",
   },
 } as const;
@@ -40,7 +40,7 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
   return (
     <section
       aria-label="Operational Gate and Epistemic Integrity"
-      className={`grid grid-cols-1 gap-4 rounded-lg border ${st.border} bg-[#111114] p-4 lg:grid-cols-12 lg:items-center`}
+      className={`grid grid-cols-1 gap-4 rounded-xl border ${st.border} bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16] lg:grid-cols-12 lg:items-center`}
     >
       {/* Left: 3-Way TAO Gate Badge + Reason */}
       <div className="flex flex-col gap-1.5 lg:col-span-4">
@@ -64,13 +64,13 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
       </div>
 
       {/* Center: Mondrian Conformal Prediction Set C(x, s) */}
-      <div className="flex flex-col gap-1.5 border-y border-[#27272A] py-3 lg:col-span-5 lg:border-x lg:border-y-0 lg:px-5 lg:py-0">
+      <div className="flex flex-col gap-1.5 border-y border-white/[0.08] py-3 lg:col-span-5 lg:border-x lg:border-y-0 lg:px-5 lg:py-0">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
             Mondrian Conformal Set C(x, s)
           </span>
-          <span className="font-mono-tabular rounded border border-zinc-700/70 bg-[#18181B] px-1.5 py-0.5 text-[10px] text-zinc-300">
-            90% NOMINAL TARGET (88.6% EMPIRICAL FLOOR) · |C|={csetLabels.length}
+          <span className="font-mono-tabular rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] text-zinc-300">
+            90% NOMINAL · 88.6% FLOOR · |C|={csetLabels.length}
           </span>
         </div>
 
@@ -82,8 +82,8 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
                 key={lbl}
                 className={`font-mono-tabular rounded border px-2 py-1 text-[11px] font-semibold ${
                   isTop
-                    ? "border-zinc-400 bg-[#18181B] text-[#FAFAFA]"
-                    : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    ? "border-white/[0.16] bg-[#16161A] text-[#FAFAFA]"
+                    : "border-amber-500/35 bg-amber-500/10 text-amber-300"
                 }`}
               >
                 {lbl}
@@ -104,7 +104,7 @@ export function OperationalGateBanner({ latest }: OperationalGateBannerProps) {
           </span>
         </div>
 
-        <div className="flex h-2.5 w-full overflow-hidden rounded-full border border-[#27272A] bg-[#09090B]">
+        <div className="flex h-2 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#121215]">
           <div
             className="h-full bg-emerald-500 transition-all duration-150"
             style={{ width: `${integrity}%` }}

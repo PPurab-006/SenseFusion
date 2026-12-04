@@ -51,12 +51,12 @@ export function LiveEdgePanel({
   return (
     <section
       aria-label="Live Edge Webcam and Microphone Bar"
-      className="flex flex-col gap-3 rounded-lg border border-cyan-500/40 bg-[#111114] p-3.5"
+      className="flex flex-col gap-3 rounded-xl border border-cyan-500/35 bg-[#0C0C0E] p-4 transition-colors hover:border-cyan-500/50"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* Left: Video Preview + Mic Meter */}
         <div className="flex items-center gap-3.5">
-          <div className="relative h-[90px] w-[120px] shrink-0 overflow-hidden rounded border border-[#27272A] bg-[#09090B]">
+          <div className="relative h-[90px] w-[120px] shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#09090B]">
             <video
               ref={bindVideoRef}
               muted
@@ -104,7 +104,7 @@ export function LiveEdgePanel({
                 <span className="font-mono-tabular text-[10px] text-zinc-400">
                   {micEnabled ? "MIC LIVE" : "MIC MUTED"}
                 </span>
-                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#09090B]">
+                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#121215]">
                   <div
                     className={`h-full transition-all duration-100 ${
                       micEnabled ? "bg-emerald-400" : "bg-zinc-700"
@@ -158,10 +158,10 @@ export function LiveEdgePanel({
           <button
             type="button"
             onClick={() => onSetSimulateOcclusion(!simulateOcclusion)}
-            className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
               simulateOcclusion
-                ? "border-amber-500/60 bg-amber-500/20 text-amber-200"
-                : "border-[#27272A] bg-[#18181B] text-zinc-300 hover:border-zinc-500"
+                ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
+                : "border-white/[0.08] bg-[#121215] text-zinc-300 hover:border-white/[0.16] hover:bg-[#16161A]"
             }`}
           >
             {simulateOcclusion ? "Lens Cover Active" : "Sim Occlusion"}
@@ -170,7 +170,7 @@ export function LiveEdgePanel({
           <button
             type="button"
             onClick={() => void onRecalibrateRoom()}
-            className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-500"
+            className="rounded-md border border-white/[0.08] bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-white/[0.16] hover:bg-[#16161A]"
           >
             Recalibrate Room
           </button>
@@ -178,7 +178,7 @@ export function LiveEdgePanel({
           <button
             type="button"
             onClick={() => void onReturnToReplay()}
-            className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-500"
+            className="rounded-md border border-white/[0.08] bg-[#09090B] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/[0.16] hover:bg-[#16161A]"
           >
             Return to Replay
           </button>

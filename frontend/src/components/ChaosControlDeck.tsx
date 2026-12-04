@@ -100,17 +100,17 @@ export function ChaosControlDeck({
   return (
     <section
       aria-label="Chaos Control Deck"
-      className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5"
+      className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]"
     >
       {/* Deck Header + Global Sliders */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="h-2 w-2 rounded-full bg-amber-400" />
+          <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+            <h2 className="heading-tight text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
               Chaos Control Deck
             </h2>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-[#A1A1AA]">
               {activeScenarioMeta?.demo_talking_points?.[0] ??
                 "Inject live sensor faults or replay canonical degradation stories."}
             </p>
@@ -148,9 +148,10 @@ export function ChaosControlDeck({
 
           <button
             type="button"
+            data-testid="chaos-clear-all"
             disabled={busyMod === "all"}
             onClick={() => void handleClearAll()}
-            className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:border-zinc-500 disabled:opacity-50"
+            className="rounded-md border border-white/[0.08] bg-[#121215] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/[0.16] hover:bg-[#16161A] disabled:opacity-50"
           >
             Clear All Faults
           </button>
@@ -158,7 +159,7 @@ export function ChaosControlDeck({
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
-            className="rounded border border-[#27272A] bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-200"
+            className="rounded-md border border-white/[0.08] bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200"
           >
             {collapsed ? "Expand" : "Collapse"}
           </button>
@@ -166,7 +167,7 @@ export function ChaosControlDeck({
       </div>
 
       {!collapsed && (
-        <div className="mt-3 flex flex-col gap-3 border-t border-[#27272A] pt-3">
+        <div className="mt-3 flex flex-col gap-3 border-t border-white/[0.08] pt-3">
           {/* 4 Demo Story Presets */}
           {scenarios.length > 0 && (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -178,10 +179,10 @@ export function ChaosControlDeck({
                     key={sc.id}
                     type="button"
                     onClick={() => void handlePresetClick(sc.id)}
-                    className={`flex flex-col gap-0.5 rounded border px-2.5 py-2 text-left transition-colors ${
+                    className={`flex flex-col gap-0.5 rounded-md border px-2.5 py-2 text-left transition-colors ${
                       selected
-                        ? "border-emerald-500/50 bg-emerald-500/10"
-                        : "border-[#27272A] bg-[#09090B] hover:border-zinc-600"
+                        ? "border-emerald-500/40 bg-emerald-500/10"
+                        : "border-white/[0.08] bg-[#121215] hover:border-white/[0.16] hover:bg-[#16161A]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -211,11 +212,17 @@ export function ChaosControlDeck({
               const status = latestInference?.sensor_statuses[mod] ?? "OBSERVED";
               const activeFaultType = spec?.fault_type ?? (detectedFault !== "NONE" ? detectedFault : null);
               const hasActiveOrDetected = Boolean(spec) || status !== "OBSERVED";
+              const modKey =
+                mod === "vibration_imu"
+                  ? "imu"
+                  : mod === "proximity_env"
+                    ? "proximity"
+                    : mod;
 
               return (
                 <div
                   key={mod}
-                  className="flex flex-col gap-2 rounded border border-[#27272A] bg-[#09090B] p-2.5"
+                  className="flex flex-col gap-2 rounded-lg border border-white/[0.08] bg-[#121215] p-3"
                 >
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-zinc-200">
@@ -237,12 +244,13 @@ export function ChaosControlDeck({
                         <button
                           key={btn.type}
                           type="button"
+                          data-testid={`chaos-${modKey}-${btn.label.toLowerCase()}`}
                           disabled={busyMod === mod}
                           onClick={() => void handleInject(mod, btn.type)}
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                          className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                             isActive
-                              ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
-                              : "border-[#27272A] bg-[#18181B] text-zinc-300 hover:border-zinc-500"
+                              ? "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                              : "border-white/[0.08] bg-[#0C0C0E] text-zinc-300 hover:border-white/[0.16] hover:bg-[#16161A]"
                           }`}
                         >
                           {btn.label}
@@ -255,17 +263,19 @@ export function ChaosControlDeck({
                     <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                       <button
                         type="button"
+                        data-testid={`chaos-${modKey}-recover-clean`}
                         disabled={busyMod === mod}
                         onClick={() => void handleRecover(mod, 0.0)}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                        className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/15"
                       >
                         Recover Clean
                       </button>
                       <button
                         type="button"
+                        data-testid={`chaos-${modKey}-recover-bias`}
                         disabled={busyMod === mod}
                         onClick={() => void handleRecover(mod, postBias)}
-                        className="font-mono-tabular rounded border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                        className="font-mono-tabular rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/15"
                       >
                         Recover +{postBias.toFixed(1)}σ
                       </button>

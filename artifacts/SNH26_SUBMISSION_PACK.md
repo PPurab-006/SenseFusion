@@ -41,7 +41,7 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 | **Model / Provider** | Local PyTorch (`cuda`) + Optional Google GenAI SDK (`google-genai`) |
 | **Datasets** | `CoupledEnvironmentSimulator` (`PHYSICS_SEED=42`, hash `fa46d4f6d43a...`): 4 modalities × 6 features (24D), 5 classes, `4000` train / `800` val / `1500` cal / `1500` test |
 | **Training Details** | `45` epochs, AdamW (`lr=2e-3`), cosine LR, ModDrop (`p_keep=0.55`, 20% continuous GIML degradation), LOO heteroscedastic NLL (`0.4` weight), `33.505s` |
-| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `384.33` prompt + `212.0` output = `596.33` total tokens (`mode=deterministic_fallback`) |
+| **Token Usage (3 Scenarios)** | Live 10 Hz perception uses **0 LLM tokens/frame**. On-demand narrator mean: `497.0` prompt + `376.67` output = `873.67` total tokens (`mode=live_api`) |
 | **End-to-End Latency** | Pipeline CPU `p50=1.851 ms`, `p95=2.053 ms` (mean `1.924 ms/frame`) |
 | **GPU & VRAM** | `NVIDIA GeForce RTX 3050 4GB Laptop GPU` (`PyTorch 2.14.0+cu130`), peak allocated memory `45.83 MB` |
 | **Multimodal Pipeline** | 4 residual encoders $\to$ 4-token MBT bottleneck $\to$ heteroscedastic reconstructors $\to$ per-modality + global Dirichlet heads $\to$ exact Dempster-Shafer fusion $\to$ 15-subset Mondrian CP |
@@ -50,9 +50,9 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 
 | Scenario | Operational Gate | Prompt Tokens | Output Tokens | Total Tokens | Latency | Execution Mode |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| `S1_FULL_SENSORS_NOMINAL` | `AUTONOMOUS` | 367 | 189 | 556 | 0.092 ms | `deterministic_fallback` |
-| `S2_CAMERA_OCCLUDED_AUDIO_NOISY` | `INFERRED_ADVISORY` | 397 | 233 | 630 | 0.111 ms | `deterministic_fallback` |
-| `S3_POST_OUTAGE_DRIFT_RECOVERY` | `INFERRED_ADVISORY` | 389 | 214 | 603 | 0.088 ms | `deterministic_fallback` |
+| `S1_FULL_SENSORS_NOMINAL` | `AUTONOMOUS` | 473 | 305 | 778 | 1761.612 ms | `live_api` |
+| `S2_CAMERA_OCCLUDED_AUDIO_NOISY` | `INFERRED_ADVISORY` | 514 | 440 | 954 | 3395.145 ms | `live_api` |
+| `S3_POST_OUTAGE_DRIFT_RECOVERY` | `INFERRED_ADVISORY` | 504 | 385 | 889 | 1887.817 ms | `live_api` |
 
 ### 15-Subset Ablation Matrix (`N=1500` test samples)
 
@@ -79,8 +79,8 @@ SenseFusion: Epistemic Shield introduces a 4-stage real-time epistemic perceptio
 ## Slide 05 — Impact & 5-Minute Demo Flow
 
 ### Key Quantitative Wins
-- **Partial-Modality Resilience:** `92.04%` mean partial-modality accuracy vs. `57.65%` Naive Early Fusion (**+34.40 pp**); matched-capacity `ModDrop MLP` scores `92.11%` (`87.65%` 1-sensor) without cross-modal reconstruction, Mondrian conformal sets, or recalibration.
-- **15-Subset Coverage Target & Empirical Floor:** `92.91%` mean coverage (90% nominal target), `88.60%` worst-case subset floor (vs. `83.47%` Marginal Split-CP), full-vs-partial gap `2.24%`.
+- **Head-to-Head vs. Matched-Capacity `ModDrop MLP`:** DECF matches `ModDrop MLP` on partial-modality accuracy (`92.04%` vs. `92.11%`; 1-sensor `87.65%`) while adding calibrated 15-subset Mondrian conformal sets, cross-modal uncertainty reconstruction, and 3-stage bias-canceling recalibration (supporting context: **+34.40 pp** over Naive Early Fusion's `57.65%`).
+- **15-Subset Coverage Target & Empirical Floor:** `92.91%` mean coverage (targets 90% nominal per mask), **88.6–95.0%** measured range (`88.60%` floor vs. `83.47%` Marginal Split-CP), full-vs-partial gap `2.24%`.
 - **Cross-Modal Reconstruction:** `0.3141` RMSE vs. `1.0073` zero-impute (**-68.82%**), `89.05%` 90%-interval coverage ($r=0.3922$).
 - **Monotonic Epistemic Vacuity:** $u(4)=0.0030 < u(3)=0.0090 < u(2)=0.0319 < u(1)=0.1425$; missing sensor exact $u^{(m)}=1.000$ (`max_err=0.0`).
 - **3-Stage Recalibration Handshake:** Cuts post-outage bias error by **-82.78%** and re-entry max step jump by **-83.07%**.

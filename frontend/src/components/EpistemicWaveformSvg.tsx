@@ -173,9 +173,9 @@ export function EpistemicWaveformSvg({
   }, [hasOracleOverlay, plotPoints, yMin, yMax]);
 
   return (
-    <div className="relative w-full overflow-hidden rounded border border-[#27272A] bg-[#09090B]">
+    <div className="relative w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#09090B]">
       {hasOracleOverlay && (
-        <div className="pointer-events-none absolute right-2 top-1.5 z-10 flex items-center gap-1.5 rounded border border-zinc-700/80 bg-[#09090B]/90 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-[#FAFAFA]">
+        <div className="pointer-events-none absolute right-2 top-1.5 z-10 flex items-center gap-1.5 rounded border border-white/[0.12] bg-[#09090B]/95 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-[#FAFAFA]">
           <span className="inline-block h-[1.5px] w-3 bg-[#FAFAFA]" />
           ORACLE TRUTH
         </div>
@@ -233,7 +233,7 @@ export function EpistemicWaveformSvg({
                 y1={gy}
                 x2={VIEW_W - PAD_R}
                 y2={gy}
-                stroke="#1E1E24"
+                stroke="#1C1C21"
                 strokeWidth="1"
               />
               <text

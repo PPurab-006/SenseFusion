@@ -1,18 +1,13 @@
 "use client";
 
 import React from "react";
-import type {
-  DECFInferenceResult,
-  ScenarioMetadata,
-  StreamState,
-} from "@/lib/types";
+import type { ScenarioMetadata, StreamState } from "@/lib/types";
 
 export type CockpitViewTab = "cockpit" | "benchmarks";
 
 interface HeaderBarProps {
   connected: boolean;
   streamState: StreamState;
-  latestInference: DECFInferenceResult | null;
   scenarios: ScenarioMetadata[];
   activeTab: CockpitViewTab;
   onSelectTab: (tab: CockpitViewTab) => void;
@@ -30,7 +25,6 @@ const SPEED_OPTIONS = [0.5, 1.0, 2.0];
 export function HeaderBar({
   connected,
   streamState,
-  latestInference,
   scenarios,
   activeTab,
   onSelectTab,
@@ -42,89 +36,84 @@ export function HeaderBar({
   onToggleLiveEdge,
   onOpenBrief,
 }: HeaderBarProps) {
-  const latencyMs = latestInference?.inference_latency_ms ?? 0;
   const isLiveEdge = streamState.mode === "LIVE_EDGE";
+  const breadcrumbLeaf =
+    activeTab === "benchmarks"
+      ? "15-Subset Benchmarks"
+      : isLiveEdge
+        ? "Live Edge Hardware"
+        : "Live Cockpit";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#27272A] bg-[#09090B]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-        {/* Left: Brand + View Tabs */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/10">
-              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold tracking-tight text-[#FAFAFA]">
-                  SENSEFUSION
-                </span>
-                <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[10px] font-medium tracking-wider text-zinc-400">
-                  EPISTEMIC SHIELD
-                </span>
-              </div>
-              <p className="text-[10px] text-zinc-500">
-                DECF · Mondrian Conformal · 3-Stage Recalibration
-              </p>
-            </div>
+    <header className="sticky top-0 z-30 flex min-h-12 items-center border-b border-white/[0.08] bg-[#09090B]/95 px-4 py-1.5 backdrop-blur-sm">
+      <div className="mx-auto flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-3">
+        {/* Left: Vercel Breadcrumb + Mobile quick switch */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-semibold tracking-tight text-zinc-400">
+              SenseFusion
+            </span>
+            <span className="text-zinc-600">/</span>
+            <span className="heading-tight font-medium text-[#FAFAFA]">
+              {breadcrumbLeaf}
+            </span>
           </div>
 
-          <nav
-            aria-label="Primary views"
-            className="flex items-center gap-1 rounded border border-[#27272A] bg-[#111114] p-0.5"
-          >
+          <span className="font-mono-tabular hidden items-center gap-1.5 rounded border border-white/[0.08] bg-[#121215] px-2 py-0.5 text-[10px] text-zinc-400 sm:inline-flex">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                connected ? "bg-[#10B981]" : "bg-[#F43F5E]"
+              }`}
+            />
+            {isLiveEdge ? "LIVE EDGE" : `STEP ${streamState.step}`}
+          </span>
+
+          {/* Compact Mobile Nav Fallback (< lg screens) */}
+          <div className="flex items-center gap-1 rounded border border-white/[0.08] bg-[#0C0C0E] p-0.5 lg:hidden">
             <button
               type="button"
               onClick={() => onSelectTab("cockpit")}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                activeTab === "cockpit"
-                  ? "bg-[#18181B] text-[#FAFAFA]"
-                  : "text-zinc-400 hover:text-zinc-200"
+              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                activeTab === "cockpit" && !isLiveEdge
+                  ? "bg-[#16161A] text-[#FAFAFA]"
+                  : "text-zinc-400"
               }`}
             >
-              Live Cockpit
+              Cockpit
             </button>
             <button
               type="button"
               onClick={() => onSelectTab("benchmarks")}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                 activeTab === "benchmarks"
-                  ? "bg-[#18181B] text-[#FAFAFA]"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-[#16161A] text-[#FAFAFA]"
+                  : "text-zinc-400"
               }`}
             >
-              15-Subset Benchmarks
+              Benchmarks
             </button>
-          </nav>
-
-          <button
-            type="button"
-            onClick={onToggleLiveEdge}
-            aria-pressed={isLiveEdge}
-            className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
-              isLiveEdge
-                ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                : "border-[#27272A] bg-[#111114] text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-200"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isLiveEdge ? "bg-cyan-400 animate-pulse" : "bg-zinc-500"
+            <button
+              type="button"
+              onClick={onToggleLiveEdge}
+              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                isLiveEdge ? "bg-cyan-500/20 text-cyan-200" : "text-zinc-400"
               }`}
-            />
-            {isLiveEdge ? "Live Edge ON" : "Live Edge"}
-          </button>
+            >
+              Live
+            </button>
+          </div>
         </div>
 
-        {/* Center: Scenario, Playback, Oracle Peek, & Operator Brief */}
+        {/* Right: Scenario Selector, Playback Controls, Oracle Peek, Operator Brief */}
         <div className="flex flex-wrap items-center gap-2">
           {!isLiveEdge && (
             <>
               <select
+                data-testid="scenario-select"
                 aria-label="Replay scenario selector"
                 value={streamState.scenario}
                 onChange={(e) => onSelectScenario(e.target.value)}
-                className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-zinc-500"
+                className="h-8 rounded-md border border-white/[0.08] bg-[#121215] px-2.5 text-xs text-zinc-200 outline-none transition-colors hover:border-white/[0.16] focus:border-white/[0.24]"
               >
                 {scenarios.length > 0 ? (
                   scenarios.map((sc) => (
@@ -142,10 +131,10 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={onTogglePlayPause}
-                className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`h-8 rounded-md border px-2.5 text-xs font-medium transition-colors ${
                   streamState.running
-                    ? "border-[#27272A] bg-[#18181B] text-zinc-200 hover:border-zinc-600"
-                    : "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    ? "border-white/[0.08] bg-[#121215] text-zinc-200 hover:border-white/[0.16] hover:bg-[#16161A]"
+                    : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                 }`}
               >
                 {streamState.running ? "Pause" : "Resume"}
@@ -154,12 +143,12 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={onReset}
-                className="rounded border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-[#FAFAFA]"
+                className="h-8 rounded-md border border-white/[0.08] bg-[#121215] px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/[0.16] hover:bg-[#16161A] hover:text-[#FAFAFA]"
               >
                 Reset
               </button>
 
-              <div className="flex items-center rounded border border-[#27272A] bg-[#111114] p-0.5">
+              <div className="flex h-8 items-center rounded-md border border-white/[0.08] bg-[#0C0C0E] p-0.5">
                 {SPEED_OPTIONS.map((sp) => (
                   <button
                     key={sp}
@@ -167,11 +156,11 @@ export function HeaderBar({
                     onClick={() => onSelectSpeed(sp)}
                     className={`font-mono-tabular rounded px-2 py-1 text-[11px] font-medium transition-colors ${
                       Math.abs(streamState.speed - sp) < 0.05
-                        ? "bg-[#18181B] text-[#FAFAFA]"
+                        ? "bg-[#16161A] text-[#FAFAFA]"
                         : "text-zinc-500 hover:text-zinc-200"
                     }`}
                   >
-                    {sp}x
+                    {sp}×
                   </button>
                 ))}
               </div>
@@ -180,17 +169,18 @@ export function HeaderBar({
 
           <button
             type="button"
+            data-testid="btn-oracle-peek"
             onClick={onToggleOraclePeek}
             aria-pressed={streamState.oracle_peek}
-            className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
               streamState.oracle_peek
-                ? "border-zinc-200 bg-zinc-100 text-zinc-950"
-                : "border-[#27272A] bg-[#18181B] text-zinc-300 hover:border-zinc-600"
+                ? "border-[#FAFAFA] bg-[#FAFAFA] text-[#000000] hover:bg-zinc-200"
+                : "border-white/[0.12] bg-[#121215] text-zinc-200 hover:border-white/[0.20] hover:bg-[#16161A]"
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                streamState.oracle_peek ? "bg-zinc-950" : "bg-zinc-500"
+                streamState.oracle_peek ? "bg-[#000000]" : "bg-zinc-500"
               }`}
             />
             Oracle Peek
@@ -198,45 +188,12 @@ export function HeaderBar({
 
           <button
             type="button"
+            data-testid="btn-operator-brief"
             onClick={onOpenBrief}
-            className="rounded border border-amber-500/45 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/20"
+            className="h-8 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-medium text-amber-300 transition-colors hover:border-amber-500/60 hover:bg-amber-500/15"
           >
             Operator Brief
           </button>
-        </div>
-
-        {/* Right: WS Pulse + 10 Hz FPS + Latency */}
-        <div className="font-mono-tabular flex items-center gap-3 text-[11px]">
-          <div className="flex items-center gap-1.5 rounded border border-[#27272A] bg-[#111114] px-2 py-1">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                connected ? "bg-emerald-400 animate-pulse" : "bg-rose-500"
-              }`}
-            />
-            <span className={connected ? "text-emerald-400" : "text-rose-400"}>
-              {connected ? "WS LIVE" : "RECONNECTING"}
-            </span>
-          </div>
-
-          <div className="hidden items-center gap-2.5 text-zinc-400 sm:flex">
-            <span>
-              STEP <strong className="text-zinc-100">{streamState.step}</strong>
-            </span>
-            <span className="text-zinc-700">|</span>
-            <span>
-              RATE{" "}
-              <strong className="text-zinc-100">
-                {streamState.fps_actual.toFixed(1)} Hz
-              </strong>
-            </span>
-            <span className="text-zinc-700">|</span>
-            <span>
-              LAT{" "}
-              <strong className="text-zinc-100">
-                {latencyMs.toFixed(2)} ms
-              </strong>
-            </span>
-          </div>
         </div>
       </div>
     </header>

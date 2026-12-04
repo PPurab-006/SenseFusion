@@ -130,7 +130,7 @@ export function BenchmarksView() {
     <div className="flex flex-col gap-4">
       {/* Top 5 KPI Cards */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Partial-Modality Accuracy
           </div>
@@ -153,7 +153,7 @@ export function BenchmarksView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             15-Subset Coverage Floor
           </div>
@@ -171,7 +171,7 @@ export function BenchmarksView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Cross-Modal Recon RMSE
           </div>
@@ -190,7 +190,7 @@ export function BenchmarksView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Recalibration Handshake
           </div>
@@ -205,7 +205,7 @@ export function BenchmarksView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Runtime & Footprint
           </div>
@@ -226,7 +226,7 @@ export function BenchmarksView() {
 
       {/* Interactive 15-Subset Coverage Chart + Hover Inspector */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-4 xl:col-span-9">
+        <div className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16] xl:col-span-9">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
@@ -268,7 +268,7 @@ export function BenchmarksView() {
                     x2={chartW - padR}
                     y2={y}
                     stroke={
-                      isTarget ? "#FAFAFA" : isFloor ? "#F43F5E" : "#1E1E24"
+                      isTarget ? "#FAFAFA" : isFloor ? "#F43F5E" : "#1C1C21"
                     }
                     strokeWidth={isTarget || isFloor ? "1" : "1"}
                     strokeDasharray={isTarget ? "4 3" : isFloor ? "2 3" : undefined}
@@ -347,7 +347,7 @@ export function BenchmarksView() {
         </div>
 
         {/* Inline Subset Inspector */}
-        <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-4 xl:col-span-3">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16] xl:col-span-3">
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
               Subset Inspector
@@ -428,7 +428,7 @@ export function BenchmarksView() {
       </section>
 
       {/* 15-Subset Breakdown Table */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111114] p-4">
+      <section className="rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
             Full 15-Subset Ablation Matrix
@@ -538,11 +538,11 @@ export function BenchmarksView() {
 
       {/* Hardware, Per-Modality Reconstruction, & 3-Scenario LLM Token Telemetry */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-4 xl:col-span-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+        <div className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16] xl:col-span-5">
+          <h2 className="heading-tight text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
             Training Hardware & Cross-Modal Reconstruction
           </h2>
-          <div className="font-mono-tabular grid grid-cols-2 gap-2 rounded border border-[#27272A] bg-[#09090B] p-3 text-[11px]">
+          <div className="font-mono-tabular grid grid-cols-2 gap-2 rounded-lg border border-white/[0.06] bg-[#121215] p-3 text-[11px]">
             <div>
               <span className="text-zinc-500">DEVICE</span>
               <div className="text-zinc-200">{training_telemetry.gpu_name}</div>
@@ -590,7 +590,7 @@ export function BenchmarksView() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#111114] p-4 xl:col-span-7">
+        <div className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0C0C0E] p-4 transition-colors hover:border-white/[0.16] xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">

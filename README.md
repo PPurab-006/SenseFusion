@@ -50,9 +50,8 @@ All metrics are measured from [benchmark_results.json](artifacts/benchmark_resul
 
 | Benchmark Metric | SenseFusion DECF | Baseline / Target | Improvement / Status |
 | :--- | :---: | :---: | :--- |
-| **Partial-Modality Accuracy (14 subsets)** | **92.04%** | 57.65% (Naive Early Fusion) | **+34.40 pp** |
-| **Matched-Capacity Supervised Baseline (`ModDrop MLP`)** | **92.04%** (DECF) | 92.11% (`ModDrop MLP`) | Ties raw acc; only DECF adds CP + recon + recal |
-| **Full-Modality Accuracy (`1111`)** | **95.00%** | 96.93% Naive / 95.47% ModDrop | `>= 90.0%` target met |
+| **Head-to-Head vs. `ModDrop MLP` (Matched Capacity)** | **92.04%** partial / **95.00%** full | 92.11% partial / 95.47% full (`ModDrop MLP`) | Same partial-modality accuracy; **only DECF** adds Mondrian conformal sets, cross-modal uncertainty recon, & 3-stage bias-canceling recalibration |
+| **Partial-Modality Supporting Context (`Naive Early Fusion`)** | **92.04%** (14 subsets) | 57.65% (`Naive Early Fusion`) | **+34.40 pp** resilience gain (full `1111`: 95.00% vs. 96.93% Naive) |
 | **15-Subset Mean Coverage** | **92.91%** | 90.0% nominal target | Calibrated across all 15 masks |
 | **Worst-Case Subset Coverage Floor** | **88.60%** | 83.47% (Marginal Split-CP) | **Above 85% floor** (Marginal fails) |
 | **Full-vs-Partial Coverage Gap** | **2.24%** | 2.96% (Marginal Split-CP) | `< 2.5%` target met |
