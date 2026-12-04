@@ -37,18 +37,32 @@ export function HeaderBar({
   onOpenBrief,
 }: HeaderBarProps) {
   const isLiveEdge = streamState.mode === "LIVE_EDGE";
+  const activeSource =
+    streamState.active_source ?? (isLiveEdge ? "webcam_mic" : "replay_sim");
+  const isGazebo = activeSource === "gazebo_x500";
+  const sourceLabel =
+    streamState.source_label ??
+    (isGazebo ? "GAZEBO X500 (ROS 2)" : isLiveEdge ? "WEBCAM + MIC" : "REPLAY SIM");
+  const modelDomain = streamState.active_model_domain ?? "STREET_HAZARD";
+  const sourceBadgeClass = isGazebo
+    ? "border-cyan-500/45 bg-cyan-500/10 text-cyan-300"
+    : activeSource === "webcam_mic" && isLiveEdge
+      ? "border-emerald-500/45 bg-emerald-500/10 text-emerald-300"
+      : "border-white/[0.10] bg-[#121215] text-zinc-300";
   const breadcrumbLeaf =
     activeTab === "benchmarks"
       ? "15-Subset Benchmarks"
-      : isLiveEdge
-        ? "Live Edge Hardware"
-        : "Live Cockpit";
+      : isGazebo
+        ? "Gazebo X500 (ROS 2)"
+        : isLiveEdge
+          ? "Live Edge Hardware"
+          : "Live Cockpit";
 
   return (
     <header className="sticky top-0 z-30 flex min-h-12 items-center border-b border-white/[0.08] bg-[#09090B]/95 px-4 py-1.5 backdrop-blur-sm">
       <div className="mx-auto flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-3">
-        {/* Left: Vercel Breadcrumb + Mobile quick switch */}
-        <div className="flex items-center gap-3">
+        {/* Left: Vercel Breadcrumb + Explicit Source & Model Badges */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2 text-xs">
             <span className="font-semibold tracking-tight text-zinc-400">
               SenseFusion
@@ -68,6 +82,24 @@ export function HeaderBar({
             {isLiveEdge
               ? `LIVE · ${streamState.fps_actual.toFixed(1)} Hz`
               : `REPLAY · ${streamState.fps_actual.toFixed(1)} Hz · STEP ${streamState.step}`}
+          </span>
+
+          <span
+            data-testid="badge-active-source"
+            className={`font-mono-tabular hidden items-center rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide md:inline-flex ${sourceBadgeClass}`}
+          >
+            SOURCE: {sourceLabel}
+          </span>
+
+          <span
+            data-testid="badge-model-domain"
+            className={`font-mono-tabular hidden items-center rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide md:inline-flex ${
+              modelDomain === "DRONE_GAZEBO"
+                ? "border-indigo-500/45 bg-indigo-500/10 text-indigo-300"
+                : "border-white/[0.08] bg-[#121215] text-zinc-300"
+            }`}
+          >
+            MODEL: {modelDomain}
           </span>
 
           {/* Compact Mobile Nav Fallback (< lg screens) */}

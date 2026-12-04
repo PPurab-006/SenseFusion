@@ -41,8 +41,9 @@ export default function SenseFusionCockpitPage() {
   } = useSenseFusionStream();
 
   const isLiveEdge = streamState.mode === "LIVE_EDGE";
+  const isGazeboSource = streamState.active_source === "gazebo_x500";
   const liveCapture = useLiveEdgeCapture({
-    active: isLiveEdge,
+    active: isLiveEdge && !isGazeboSource,
     sendWsMessage,
   });
 
@@ -67,7 +68,7 @@ export default function SenseFusionCockpitPage() {
 
   const handleFocusChaosLab = async () => {
     setActiveTab("cockpit");
-    if (isLiveEdge) {
+    if (isLiveEdge && !isGazeboSource) {
       await setMode("REPLAY");
     }
     requestAnimationFrame(() => {
@@ -139,7 +140,12 @@ export default function SenseFusionCockpitPage() {
               )}
 
               {/* Row 1: Operational Gate, Mondrian Conformal Set, & Epistemic Integrity */}
-              <OperationalGateBanner latest={latestInference} />
+              <OperationalGateBanner
+                latest={latestInference}
+                classNames={streamState.class_names}
+                coverageFloorPct={streamState.coverage_floor_pct}
+                coverageNominalPct={streamState.coverage_nominal_pct}
+              />
 
               {/* Row 2: 12-Column Cockpit Split */}
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -154,11 +160,12 @@ export default function SenseFusionCockpitPage() {
                         frames={historyFrames}
                         oraclePeek={streamState.oracle_peek}
                         isLiveEdge={isLiveEdge}
+                        modalityOrigin={streamState.modality_origins?.[mod]}
                       />
                     ))}
                   </div>
 
-                  {!isLiveEdge && (
+                  {(!isLiveEdge || isGazeboSource) && (
                     <div ref={chaosDeckRef} id="chaos-control-deck">
                       <ChaosControlDeck
                         streamState={streamState}
@@ -174,7 +181,10 @@ export default function SenseFusionCockpitPage() {
 
                 {/* Right 4 Cols: Conformal Set, Vacuity Attribution, & Event Log */}
                 <div className="flex flex-col gap-4 xl:col-span-4">
-                  <ConformalSetPanel latest={latestInference} />
+                  <ConformalSetPanel
+                    latest={latestInference}
+                    classNames={streamState.class_names}
+                  />
                   <VacuityAttributionPanel latest={latestInference} />
                   <EventTimeline events={events} />
                 </div>

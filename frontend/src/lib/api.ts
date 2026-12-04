@@ -20,8 +20,28 @@ export const WS_BASE_URL =
   process.env.NEXT_PUBLIC_WS_URL ??
   API_BASE_URL.replace(/^http/, "ws") + "/ws/stream";
 
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("api");
+    if (param && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(param)) {
+      return param;
+    }
+  }
+  return API_BASE_URL;
+}
+
+export function getWsBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("api");
+    if (param && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(param)) {
+      return param.replace(/^http/, "ws") + "/ws/stream";
+    }
+  }
+  return WS_BASE_URL;
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",

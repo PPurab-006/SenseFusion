@@ -15,6 +15,7 @@ interface ModalityCardProps {
   frames: DECFInferenceResult[];
   oraclePeek: boolean;
   isLiveEdge?: boolean;
+  modalityOrigin?: string;
 }
 
 const STATUS_BADGE_MAP = {
@@ -36,6 +37,7 @@ export function ModalityCard({
   frames,
   oraclePeek,
   isLiveEdge = false,
+  modalityOrigin,
 }: ModalityCardProps) {
   const meta = MODALITY_META[modality];
   const featureNames = MODALITY_FEATURES[modality];
@@ -93,7 +95,21 @@ export function ModalityCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {isLiveEdge &&
+          {modalityOrigin && (
+            <span
+              className={`rounded border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider ${
+                modalityOrigin.includes("GAZEBO")
+                  ? "border-cyan-500/40 bg-[#121215] text-cyan-300"
+                  : modalityOrigin.includes("SYNTHETIC")
+                    ? "border-white/[0.08] bg-[#121215] text-zinc-400"
+                    : "border-white/[0.08] bg-[#121215] text-zinc-300"
+              }`}
+            >
+              {modalityOrigin}
+            </span>
+          )}
+          {!modalityOrigin &&
+            isLiveEdge &&
             (modality === "vibration_imu" || modality === "proximity_env") && (
               <span className="rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
                 SYNTHETIC COMPANION
@@ -111,12 +127,15 @@ export function ModalityCard({
             {status}
           </span>
 
-          {origin === "OBSERVED" && isLiveEdge && (modality === "vision" || modality === "audio") && (
-            <span className="rounded border border-emerald-500/35 bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
-              LIVE SENSOR
-            </span>
-          )}
-          {origin === "OBSERVED" && !isLiveEdge && (
+          {origin === "OBSERVED" &&
+            !modalityOrigin &&
+            isLiveEdge &&
+            (modality === "vision" || modality === "audio") && (
+              <span className="rounded border border-emerald-500/35 bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+                LIVE SENSOR
+              </span>
+            )}
+          {origin === "OBSERVED" && !modalityOrigin && !isLiveEdge && (
             <span className="rounded border border-white/[0.08] bg-[#121215] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
               SIMULATED
             </span>

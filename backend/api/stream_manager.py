@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import math
 import time
 from collections import deque
 from pathlib import Path
@@ -26,13 +28,15 @@ from backend.api.schemas import (
     StreamState,
     SystemEvent,
 )
-from backend.core.config import ARTIFACTS_DIR, MODALITIES
+from backend.core.config import ARTIFACTS_DIR, MODALITIES, get_artifacts_dir
 from backend.core.contracts import (
     DECFInferenceResult,
     FaultSpec,
     FaultType,
+    ModalityName,
     MultiModalFrame,
     OperationalGate,
+    RawModalitySample,
     RecalibrationStage,
     SensorStatus,
 )
@@ -114,12 +118,25 @@ class StreamManager:
         device: str = "cpu",
         episode_length: int = 300,
     ) -> None:
-        self.artifacts_dir = artifacts_dir or ARTIFACTS_DIR
+        self.artifacts_dir = artifacts_dir or get_artifacts_dir()
         self.episode_length = episode_length
         self.pipeline = SenseFusionPipeline.from_artifacts(self.artifacts_dir, device=device)
         self.simulator = CoupledEnvironmentSimulator()
         self.live_adapter = LiveEdgeAdapter(stats_path=self.artifacts_dir / "dataset_stats.json")
         self.narrator = EpistemicNarrator()
+
+        bench_path = self.artifacts_dir / "benchmark_results.json"
+        cov_floor = 88.6
+        if bench_path.exists():
+            try:
+                bench_raw = json.loads(bench_path.read_text(encoding="utf-8"))
+                min_cov = bench_raw.get("ablation", {}).get("summary", {}).get("min_subset_coverage")
+                if min_cov is not None:
+                    cov_floor = round(float(min_cov) * 100.0, 1)
+            except Exception:
+                pass
+        self.coverage_floor_pct: float = cov_floor
+        self.coverage_nominal_pct: float = round((1.0 - float(self.pipeline.conformal.alpha)) * 100.0, 1)
 
         self.mode: StreamMode = StreamMode.REPLAY
         self.scenario: str = "free_sandbox"
@@ -129,7 +146,22 @@ class StreamManager:
         self.step: int = 0
         self._episode_seed: int = 101
 
-        self.injector = ChaosFaultInjector([])
+        self.active_source: str = "replay_sim"
+        self.source_label: str = "REPLAY SIM"
+        self.modality_origins: dict[str, str] = self._default_origins_for_source("replay_sim")
+        self._last_external_ingest_t: float = 0.0
+        self._last_gazebo_ingest_t: float = 0.0
+        self._live_step_counter: int = 0
+        self._last_packet: Optional[StreamPacket] = None
+
+        if self.pipeline.domain_name == "DRONE_GAZEBO":
+            self.injector = ChaosFaultInjector(
+                [],
+                channel_scales=self.pipeline.std_by_mod,
+                channel_centers=self.pipeline.mean_by_mod,
+            )
+        else:
+            self.injector = ChaosFaultInjector([])
         self._frame_iter: Iterator[MultiModalFrame] = self._build_episode_iter()
 
         self.history: deque[DECFInferenceResult] = deque(maxlen=120)
@@ -280,12 +312,60 @@ class StreamManager:
                 active.append(spec.model_copy(deep=True))
         return active
 
+    @staticmethod
+    def _default_origins_for_source(source_id: str) -> dict[str, str]:
+        if source_id == "gazebo_x500":
+            return {
+                "vision": "GAZEBO CAMERA",
+                "audio": "SYNTHETIC ROTOR PROXY",
+                "vibration_imu": "GAZEBO IMU",
+                "proximity_env": "GAZEBO LIDAR",
+            }
+        if source_id == "webcam_mic":
+            return {
+                "vision": "LIVE WEBCAM",
+                "audio": "LIVE MICROPHONE",
+                "vibration_imu": "SYNTHETIC COMPANION",
+                "proximity_env": "SYNTHETIC COMPANION",
+            }
+        return {
+            "vision": "SIMULATED STREAM",
+            "audio": "SIMULATED STREAM",
+            "vibration_imu": "SIMULATED STREAM",
+            "proximity_env": "SIMULATED STREAM",
+        }
+
+    @staticmethod
+    def _normalize_origins(raw_origins: Optional[dict[str, str]], fallback: dict[str, str]) -> dict[str, str]:
+        out = dict(fallback)
+        if not raw_origins:
+            return out
+        alias = {
+            "vision": "vision",
+            "audio": "audio",
+            "imu": "vibration_imu",
+            "vibration_imu": "vibration_imu",
+            "proximity": "proximity_env",
+            "proximity_env": "proximity_env",
+        }
+        for k, v in raw_origins.items():
+            norm_k = alias.get(k)
+            if norm_k and isinstance(v, str) and v.strip():
+                out[norm_k] = v.strip()
+        return out
+
     def get_stream_state(self) -> StreamState:
         fps = 0.0
         if len(self._tick_times) >= 2:
             span = self._tick_times[-1] - self._tick_times[0]
             if span > 1e-6:
                 fps = float(len(self._tick_times) - 1) / span
+        passthrough_live = (
+            self.active_source == "gazebo_x500"
+            and self.pipeline.domain_name == "DRONE_GAZEBO"
+        )
+        live_cal = True if passthrough_live else self.live_adapter.is_calibrated
+        live_prog = 1.0 if passthrough_live else round(self.live_adapter.calibration_progress, 3)
         return StreamState(
             mode=self.mode,
             scenario=self.scenario,
@@ -294,8 +374,15 @@ class StreamManager:
             oracle_peek=self.oracle_peek,
             step=self.step,
             fps_actual=round(fps, 2),
-            live_calibrated=self.live_adapter.is_calibrated,
-            live_calibration_progress=round(self.live_adapter.calibration_progress, 3),
+            live_calibrated=live_cal,
+            live_calibration_progress=live_prog,
+            active_source=self.active_source,
+            source_label=self.source_label,
+            active_model_domain=self.pipeline.domain_name,
+            modality_origins=dict(self.modality_origins),
+            class_names=list(self.pipeline.class_names),
+            coverage_floor_pct=self.coverage_floor_pct,
+            coverage_nominal_pct=self.coverage_nominal_pct,
         )
 
     def _build_packet(
@@ -303,13 +390,15 @@ class StreamManager:
         res: DECFInferenceResult,
         new_events: list[SystemEvent],
     ) -> StreamPacket:
-        return StreamPacket(
+        pkt = StreamPacket(
             type="frame",
             inference=self._sanitize_for_peek(res),
             stream_state=self.get_stream_state(),
             active_faults=self.get_active_faults(),
             new_events=new_events,
         )
+        self._last_packet = pkt
+        return pkt
 
     def _reset_internal(self, reset_live_cal: bool = False) -> None:
         self.pipeline.reset()
@@ -320,6 +409,11 @@ class StreamManager:
         self.events.clear()
         self._last_result = None
         self._tick_times.clear()
+        self._live_step_counter = 0
+        if self.mode == StreamMode.REPLAY:
+            self.active_source = "replay_sim"
+            self.source_label = "REPLAY SIM"
+            self.modality_origins = self._default_origins_for_source("replay_sim")
         if reset_live_cal:
             self.live_adapter.reset_calibration()
 
@@ -390,7 +484,8 @@ class StreamManager:
     async def _replay_loop(self) -> None:
         next_deadline = time.monotonic()
         while not self._stop_event.is_set():
-            if self.running and self.mode == StreamMode.REPLAY:
+            ext_active = (time.monotonic() - self._last_external_ingest_t) < 1.0
+            if self.running and self.mode == StreamMode.REPLAY and not ext_active:
                 async with self._lock:
                     packet = self._step_replay_sync()
                 await self._broadcast_packet(packet)
@@ -449,7 +544,17 @@ class StreamManager:
                         self.history.clear()
                         self._last_result = None
                         self.step = 0
+                        self._live_step_counter = 0
+                        if (time.monotonic() - self._last_gazebo_ingest_t) >= 1.2:
+                            self.active_source = "webcam_mic"
+                            self.source_label = "WEBCAM + MIC"
+                            self.modality_origins = self._default_origins_for_source("webcam_mic")
                     else:
+                        self._last_gazebo_ingest_t = 0.0
+                        self._last_external_ingest_t = 0.0
+                        self.active_source = "replay_sim"
+                        self.source_label = "REPLAY SIM"
+                        self.modality_origins = self._default_origins_for_source("replay_sim")
                         self._reset_internal()
                     self._emit_event(
                         self.step,
@@ -501,6 +606,7 @@ class StreamManager:
     async def recover_fault(self, req: RecoverFaultRequest) -> dict[str, Any]:
         async with self._lock:
             found = False
+            mod_name = req.modality.value
             for spec in self.injector.faults:
                 if spec.modality == req.modality and (
                     spec.end_step is None or self.step <= spec.end_step
@@ -511,6 +617,13 @@ class StreamManager:
                         spec.end_step = spec.start_step
                     spec.post_recovery_bias = req.post_recovery_bias
                     found = True
+            if not found:
+                self.injector._post_recovery_offsets[mod_name] = float(req.post_recovery_bias)
+                if req.post_recovery_bias == 0.0:
+                    self.injector._frozen_latched[mod_name] = None
+            elif req.post_recovery_bias == 0.0:
+                self.injector._post_recovery_offsets[mod_name] = 0.0
+                self.injector._frozen_latched[mod_name] = None
             ev = self._emit_event(
                 self.step,
                 self.step * 100,
@@ -551,23 +664,101 @@ class StreamManager:
             )
             return self.get_stream_state()
 
-    async def ingest_live_edge(self, payload: LiveEdgeInput) -> StreamPacket:
+    def _adapt_direct_physical(self, payload: LiveEdgeInput) -> MultiModalFrame:
+        """Build MultiModalFrame directly in domain physical units (for trained Gazebo/external models)."""
+        step = self._live_step_counter
+        self._live_step_counter += 1
+        ts_ms = payload.timestamp_ms if payload.timestamp_ms is not None else int(time.time() * 1000)
+
+        raw_inputs = {
+            "vision": payload.vision,
+            "audio": payload.audio,
+            "vibration_imu": payload.vibration_imu,
+            "proximity_env": payload.proximity_env,
+        }
+        samples: dict[str, RawModalitySample] = {}
+        for mod in MODALITIES:
+            vals = raw_inputs[mod]
+            if mod == "vision" and payload.camera_occluded_hint:
+                samples[mod] = RawModalitySample(
+                    modality=ModalityName(mod),
+                    timestamp_ms=ts_ms,
+                    available=False,
+                    values=None,
+                )
+            elif vals is not None and all(math.isfinite(x) for x in vals):
+                samples[mod] = RawModalitySample(
+                    modality=ModalityName(mod),
+                    timestamp_ms=ts_ms,
+                    available=True,
+                    values=[float(v) for v in vals],
+                )
+            else:
+                samples[mod] = RawModalitySample(
+                    modality=ModalityName(mod),
+                    timestamp_ms=ts_ms,
+                    available=False,
+                    values=None,
+                )
+
+        return MultiModalFrame(
+            step=step,
+            timestamp_ms=ts_ms,
+            true_label=None,
+            oracle_clean_features=None,
+            samples=samples,
+        )
+
+    async def ingest_live_edge(
+        self,
+        payload: LiveEdgeInput,
+        from_ws: bool = False,
+    ) -> StreamPacket:
+        should_broadcast = True
         async with self._lock:
+            now_t = time.monotonic()
+            req_source = payload.source_id or ("webcam_mic" if from_ws else "webcam_mic")
+
+            # Prevent 20 Hz dual-producer collision: ignore browser webcam/WS frames while Gazebo streams
+            if (now_t - self._last_gazebo_ingest_t) < 1.2 and req_source != "gazebo_x500":
+                if self._last_packet is not None:
+                    return self._last_packet
+
+            self._last_external_ingest_t = now_t
+            if req_source == "gazebo_x500":
+                self._last_gazebo_ingest_t = now_t
+
+            self.active_source = req_source
+            self.source_label = payload.source_label or (
+                "GAZEBO X500 (ROS 2)" if req_source == "gazebo_x500" else "WEBCAM + MIC"
+            )
+            default_origins = self._default_origins_for_source(req_source)
+            self.modality_origins = self._normalize_origins(payload.modality_origins, default_origins)
+
             was_cal = self.live_adapter.is_calibrated
             self.mode = StreamMode.LIVE_EDGE
-            frame = self.live_adapter.adapt(
-                vision=payload.vision,
-                audio=payload.audio,
-                vibration_imu=payload.vibration_imu,
-                proximity_env=payload.proximity_env,
-                camera_occluded_hint=payload.camera_occluded_hint,
-                timestamp_ms=payload.timestamp_ms,
+
+            use_direct = payload.passthrough_raw or (
+                req_source == "gazebo_x500" and self.pipeline.domain_name == "DRONE_GAZEBO"
             )
+            if use_direct:
+                frame = self._adapt_direct_physical(payload)
+            else:
+                frame = self.live_adapter.adapt(
+                    vision=payload.vision,
+                    audio=payload.audio,
+                    vibration_imu=payload.vibration_imu,
+                    proximity_env=payload.proximity_env,
+                    camera_occluded_hint=payload.camera_occluded_hint,
+                    timestamp_ms=payload.timestamp_ms,
+                )
+            # Apply active browser Chaos Control Deck overrides onto live/Gazebo stream
+            frame = self.injector.apply(frame)
             self.step = frame.step
             res = self.pipeline.process_frame(frame)
             self._tick_times.append(time.perf_counter())
             new_events = self._diff_events(self._last_result, res)
-            if not was_cal and self.live_adapter.is_calibrated:
+            if not use_direct and not was_cal and self.live_adapter.is_calibrated:
                 new_events.append(
                     self._emit_event(
                         res.step,
@@ -581,7 +772,8 @@ class StreamManager:
             self.history.append(res)
             packet = self._build_packet(res, new_events)
 
-        await self._broadcast_packet(packet)
+        if should_broadcast:
+            await self._broadcast_packet(packet)
         return packet
 
     async def get_history_snapshot(self, limit: int = 120) -> dict[str, Any]:

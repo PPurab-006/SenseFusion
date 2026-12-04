@@ -21,6 +21,9 @@ frontend/tsconfig.tsbuildinfo
 # Demo studio video outputs & staging artifacts
 demo_studio/
 
+# Audit / export archives
+*.zip
+
 # Keep trained artifacts & submission exports tracked
 !artifacts/
 !artifacts/*.json

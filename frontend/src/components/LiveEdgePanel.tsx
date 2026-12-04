@@ -34,6 +34,43 @@ export function LiveEdgePanel({
   onRecalibrateRoom,
   onReturnToReplay,
 }: LiveEdgePanelProps) {
+  const isGazeboSource = streamState.active_source === "gazebo_x500";
+  if (isGazeboSource) {
+    return (
+      <section
+        aria-label="Live Gazebo X500 ROS 2 Telemetry Bar"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-cyan-500/40 bg-[#0C0C0E] p-4"
+      >
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+              Gazebo Jetty X500 (ROS 2 Lyrical) · 10 Hz Live Telemetry
+            </h2>
+          </div>
+          <p className="text-[11px] text-zinc-400">
+            Streaming live Gazebo camera, IMU, and GPU lidar physics vectors directly from{" "}
+            <span className="font-mono-tabular text-cyan-300">bridge_node.py</span>{" "}
+            (audio derived via{" "}
+            <span className="font-mono-tabular text-zinc-300">SYNTHETIC ROTOR PROXY</span>).
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono-tabular rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-300">
+            MODEL: {streamState.active_model_domain ?? "DRONE_GAZEBO"}
+          </span>
+          <button
+            type="button"
+            onClick={() => void onReturnToReplay()}
+            className="rounded border border-white/[0.12] bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/[0.20] hover:text-[#FAFAFA]"
+          >
+            Return to Replay
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   const calPct = Math.round(streamState.live_calibration_progress * 100);
   const frameCountEst = Math.min(
     15,

@@ -107,6 +107,13 @@ export interface StreamState {
   fps_actual: number;
   live_calibrated: boolean;
   live_calibration_progress: number;
+  active_source?: string;
+  source_label?: string;
+  active_model_domain?: string;
+  modality_origins?: Partial<Record<ModalityName, string>>;
+  class_names?: string[];
+  coverage_floor_pct?: number;
+  coverage_nominal_pct?: number;
 }
 
 export interface StreamPacket {
@@ -153,6 +160,10 @@ export interface LiveEdgeInput {
   proximity_env?: number[] | null;
   camera_occluded_hint?: boolean;
   timestamp_ms?: number;
+  source_id?: string;
+  source_label?: string;
+  modality_origins?: Record<string, string>;
+  passthrough_raw?: boolean;
 }
 
 export interface NarratorTelemetry {
@@ -311,6 +322,9 @@ export interface ReconstructionModalityMetrics {
 
 export interface BenchmarkResults {
   physics_hash: string;
+  domain?: string;
+  class_names?: string[];
+  split_counts?: Record<string, Record<string, number>>;
   training_telemetry: {
     training_time_sec: number;
     epochs: number;

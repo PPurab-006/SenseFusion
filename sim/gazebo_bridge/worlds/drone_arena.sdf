@@ -1,0 +1,552 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="drone_arena">
+    <physics name="2ms" type="ignored">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Standard Gazebo Jetty System Plugins -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-imu-system"
+      name="gz::sim::systems::Imu">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+
+    <!-- Crisp Daylight Lighting & Scene Settings -->
+    <scene>
+      <ambient>0.60 0.62 0.66 1.0</ambient>
+      <background>0.12 0.14 0.18 1.0</background>
+      <shadows>true</shadows>
+      <grid>true</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>4 -4 14 0 0 0</pose>
+      <diffuse>1.0 0.98 0.95 1.0</diffuse>
+      <specular>0.35 0.35 0.35 1.0</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.4 0.25 -0.88</direction>
+    </light>
+
+    <!-- High-Contrast Floor Plane -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.26 0.28 0.33 1</ambient>
+            <diffuse>0.34 0.37 0.42 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Arena Slalom Floor Lane Markers (Visual Optical-Flow Texture for FPV Camera) -->
+    <model name="arena_floor_markers">
+      <static>true</static>
+      <link name="markers">
+        <visual name="center_strip">
+          <pose>0 0 0.005 0 0 0</pose>
+          <geometry><box><size>13.0 0.28 0.01</size></box></geometry>
+          <material><ambient>0.96 0.62 0.04 1</ambient><diffuse>0.96 0.62 0.04 1</diffuse></material>
+        </visual>
+        <visual name="south_lane">
+          <pose>0 -3.6 0.005 0 0 0</pose>
+          <geometry><box><size>10.0 0.24 0.01</size></box></geometry>
+          <material><ambient>0.02 0.71 0.83 1</ambient><diffuse>0.02 0.71 0.83 1</diffuse></material>
+        </visual>
+        <visual name="cross_w">
+          <pose>-4.8 -1.8 0.005 0 0 0</pose>
+          <geometry><box><size>0.24 3.8 0.01</size></box></geometry>
+          <material><ambient>0.85 0.87 0.90 1</ambient><diffuse>0.85 0.87 0.90 1</diffuse></material>
+        </visual>
+        <visual name="cross_mid">
+          <pose>0 -1.8 0.005 0 0 0</pose>
+          <geometry><box><size>0.24 3.8 0.01</size></box></geometry>
+          <material><ambient>0.85 0.87 0.90 1</ambient><diffuse>0.85 0.87 0.90 1</diffuse></material>
+        </visual>
+        <visual name="cross_e">
+          <pose>4.8 -1.8 0.005 0 0 0</pose>
+          <geometry><box><size>0.24 3.8 0.01</size></box></geometry>
+          <material><ambient>0.85 0.87 0.90 1</ambient><diffuse>0.85 0.87 0.90 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- High-Contrast Obstacle Pillars Flanking the Slalom Corridor -->
+    <model name="pillar_emerald_ne">
+      <static>true</static>
+      <pose>2.2 2.2 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><cylinder><radius>0.46</radius><length>3.0</length></cylinder></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.46</radius><length>3.0</length></cylinder></geometry>
+          <material>
+            <ambient>0.06 0.72 0.50 1</ambient>
+            <diffuse>0.06 0.72 0.50 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_amber_se">
+      <static>true</static>
+      <pose>2.2 -2.0 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><cylinder><radius>0.46</radius><length>3.0</length></cylinder></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.46</radius><length>3.0</length></cylinder></geometry>
+          <material>
+            <ambient>0.96 0.62 0.04 1</ambient>
+            <diffuse>0.96 0.62 0.04 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_cyan_nw">
+      <static>true</static>
+      <pose>-2.2 2.2 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.85 0.85 3.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.85 0.85 3.0</size></box></geometry>
+          <material>
+            <ambient>0.02 0.71 0.83 1</ambient>
+            <diffuse>0.02 0.71 0.83 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_crimson_sw">
+      <static>true</static>
+      <pose>-2.2 -2.0 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.85 0.85 3.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.85 0.85 3.0</size></box></geometry>
+          <material>
+            <ambient>0.95 0.25 0.37 1</ambient>
+            <diffuse>0.95 0.25 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- East Corridor Archway (Wide 3.8m Opening) -->
+    <model name="archway_east">
+      <static>true</static>
+      <pose>4.8 0 0 0 0 0</pose>
+      <link name="arch_link">
+        <collision name="left_col">
+          <pose>0 2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+        </collision>
+        <visual name="left_vis">
+          <pose>0 2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+          <material><ambient>0.85 0.86 0.88 1</ambient><diffuse>0.85 0.86 0.88 1</diffuse></material>
+        </visual>
+        <collision name="right_col">
+          <pose>0 -2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+        </collision>
+        <visual name="right_vis">
+          <pose>0 -2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+          <material><ambient>0.85 0.86 0.88 1</ambient><diffuse>0.85 0.86 0.88 1</diffuse></material>
+        </visual>
+        <collision name="top_col">
+          <pose>0 0 3.2 0 0 0</pose>
+          <geometry><box><size>0.48 4.52 0.4</size></box></geometry>
+        </collision>
+        <visual name="top_vis">
+          <pose>0 0 3.2 0 0 0</pose>
+          <geometry><box><size>0.48 4.52 0.4</size></box></geometry>
+          <material><ambient>0.06 0.72 0.50 1</ambient><diffuse>0.06 0.72 0.50 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- West Corridor Archway (Wide 3.8m Opening) -->
+    <model name="archway_west">
+      <static>true</static>
+      <pose>-4.8 0 0 0 0 0</pose>
+      <link name="arch_link">
+        <collision name="left_col">
+          <pose>0 2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+        </collision>
+        <visual name="left_vis">
+          <pose>0 2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+          <material><ambient>0.85 0.86 0.88 1</ambient><diffuse>0.85 0.86 0.88 1</diffuse></material>
+        </visual>
+        <collision name="right_col">
+          <pose>0 -2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+        </collision>
+        <visual name="right_vis">
+          <pose>0 -2.05 1.6 0 0 0</pose>
+          <geometry><box><size>0.42 0.42 3.2</size></box></geometry>
+          <material><ambient>0.85 0.86 0.88 1</ambient><diffuse>0.85 0.86 0.88 1</diffuse></material>
+        </visual>
+        <collision name="top_col">
+          <pose>0 0 3.2 0 0 0</pose>
+          <geometry><box><size>0.48 4.52 0.4</size></box></geometry>
+        </collision>
+        <visual name="top_vis">
+          <pose>0 0 3.2 0 0 0</pose>
+          <geometry><box><size>0.48 4.52 0.4</size></box></geometry>
+          <material><ambient>0.02 0.71 0.83 1</ambient><diffuse>0.02 0.71 0.83 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Moving Hazard Column Sweeping North Bay (Kinematic Loop) -->
+    <model name="moving_hazard">
+      <pose>-1.2 2.8 0.9 0 0 0</pose>
+      <link name="hazard_link">
+        <gravity>0</gravity>
+        <inertial>
+          <mass>2.0</mass>
+          <inertia>
+            <ixx>0.33</ixx><iyy>0.33</iyy><izz>0.33</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="vis">
+          <geometry><box><size>0.85 0.85 1.8</size></box></geometry>
+          <material>
+            <ambient>0.96 0.25 0.37 1</ambient>
+            <diffuse>0.96 0.25 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <plugin
+        filename="gz-sim-velocity-control-system"
+        name="gz::sim::systems::VelocityControl">
+        <link_name>hazard_link</link_name>
+        <initial_linear>0.48 0 0</initial_linear>
+        <initial_angular>0 0 0.32</initial_angular>
+      </plugin>
+    </model>
+
+    <!-- SenseFusion Real x500 + mono_cam Quadcopter Rig (Kinematic 6-DOF Control @ z ≈ 1.60m) -->
+    <model name="sensefusion_drone">
+      <pose>-4.6 -1.6 1.60 0 0 0.35</pose>
+      <self_collide>false</self_collide>
+      <link name="chassis">
+        <gravity>0</gravity>
+        <inertial>
+          <mass>2.0</mass>
+          <inertia>
+            <ixx>2.5</ixx><iyy>2.5</iyy><izz>0.25</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+
+        <!-- Real PX4 x500 Carbon-Fiber Airframe & 5010 Motor Bases -->
+        <visual name="x500_airframe">
+          <pose>0 0 0.025 0 0 3.141592654</pose>
+          <geometry>
+            <mesh>
+              <scale>1.25 1.25 1.25</scale>
+              <uri>model://x500_base/meshes/NXP-HGD-CF.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <visual name="motor_base_0">
+          <pose>0.2175 0.2175 0.040 0 0 -0.45</pose>
+          <geometry>
+            <mesh>
+              <scale>1.25 1.25 1.25</scale>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <visual name="motor_base_1">
+          <pose>-0.2175 0.2175 0.040 0 0 -0.45</pose>
+          <geometry>
+            <mesh>
+              <scale>1.25 1.25 1.25</scale>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <visual name="motor_base_2">
+          <pose>0.2175 -0.2175 0.040 0 0 -0.45</pose>
+          <geometry>
+            <mesh>
+              <scale>1.25 1.25 1.25</scale>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <visual name="motor_base_3">
+          <pose>-0.2175 -0.2175 0.040 0 0 -0.45</pose>
+          <geometry>
+            <mesh>
+              <scale>1.25 1.25 1.25</scale>
+              <uri>model://x500_base/meshes/5010Base.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+
+        <!-- Real mono_cam Nose Pod + High-Visibility Emerald Beacon -->
+        <visual name="mono_cam_housing">
+          <pose>0.18 0 0.04 0 0 0</pose>
+          <geometry><box><size>0.04 0.07 0.06</size></box></geometry>
+          <material><ambient>0.12 0.14 0.18 1</ambient><diffuse>0.16 0.18 0.22 1</diffuse></material>
+        </visual>
+        <visual name="mono_cam_lens">
+          <pose>0.205 0 0.04 0 1.5707 0</pose>
+          <geometry><cylinder><radius>0.016</radius><length>0.022</length></cylinder></geometry>
+          <material><ambient>0.05 0.05 0.07 1</ambient><diffuse>0.10 0.10 0.14 1</diffuse></material>
+        </visual>
+        <visual name="emerald_beacon">
+          <pose>0.08 0 0.09 0 0 0</pose>
+          <geometry><box><size>0.11 0.09 0.025</size></box></geometry>
+          <material><ambient>0.06 0.85 0.56 1</ambient><diffuse>0.06 0.85 0.56 1</diffuse><emissive>0.04 0.55 0.35 1</emissive></material>
+        </visual>
+
+        <!-- Sensor 1: Forward RGB Camera (640x480 @ 15 Hz) -->
+        <sensor name="front_camera" type="camera">
+          <pose>0.23 0 0.04 0 0.08 0</pose>
+          <always_on>1</always_on>
+          <update_rate>15</update_rate>
+          <visualize>true</visualize>
+          <topic>/drone/camera</topic>
+          <camera>
+            <horizontal_fov>1.28</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>0.1</near>
+              <far>80.0</far>
+            </clip>
+          </camera>
+        </sensor>
+
+        <!-- Sensor 2: Onboard IMU (50 Hz with Gaussian noise) -->
+        <sensor name="drone_imu" type="imu">
+          <always_on>1</always_on>
+          <update_rate>50</update_rate>
+          <topic>/drone/imu</topic>
+          <imu>
+            <angular_velocity>
+              <x><noise type="gaussian"><mean>0.0</mean><stddev>0.010</stddev></noise></x>
+              <y><noise type="gaussian"><mean>0.0</mean><stddev>0.010</stddev></noise></y>
+              <z><noise type="gaussian"><mean>0.0</mean><stddev>0.012</stddev></noise></z>
+            </angular_velocity>
+            <linear_acceleration>
+              <x><noise type="gaussian"><mean>0.0</mean><stddev>0.08</stddev></noise></x>
+              <y><noise type="gaussian"><mean>0.0</mean><stddev>0.08</stddev></noise></y>
+              <z><noise type="gaussian"><mean>0.0</mean><stddev>0.09</stddev></noise></z>
+            </linear_acceleration>
+          </imu>
+        </sensor>
+
+        <!-- Sensor 3: 180° Forward GPU Lidar / Rangefinder (15 Hz, 0.2-15 m) -->
+        <sensor name="front_lidar" type="gpu_lidar">
+          <pose>0.21 0 0.08 0 0 0</pose>
+          <always_on>1</always_on>
+          <update_rate>15</update_rate>
+          <visualize>true</visualize>
+          <topic>/drone/scan</topic>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>180</samples>
+                <resolution>1</resolution>
+                <min_angle>-1.570796</min_angle>
+                <max_angle>1.570796</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0.0</min_angle>
+                <max_angle>0.0</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.20</min>
+              <max>15.0</max>
+              <resolution>0.01</resolution>
+            </range>
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>0.015</stddev>
+            </noise>
+          </lidar>
+        </sensor>
+      </link>
+
+      <!-- 4 Spinning Real x500 Rotors (Zero Gravity, Zero Collisions, Net-Zero Angular Momentum) -->
+      <link name="rotor_0">
+        <gravity>0</gravity>
+        <self_collide>false</self_collide>
+        <pose>0.2175 -0.2175 0.075 0 0 0</pose>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
+        <visual name="rotor_0_prop">
+          <pose>-0.027 -0.183 -0.020 0 0 0</pose>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
+          <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
+        </visual>
+        <visual name="rotor_0_bell">
+          <pose>0 0 -0.040 0 0 0</pose>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+        </visual>
+      </link>
+      <joint name="rotor_0_joint" type="revolute">
+        <parent>chassis</parent><child>rotor_0</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <link name="rotor_1">
+        <gravity>0</gravity>
+        <self_collide>false</self_collide>
+        <pose>-0.2175 0.2175 0.075 0 0 0</pose>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
+        <visual name="rotor_1_prop">
+          <pose>-0.027 -0.183 -0.020 0 0 0</pose>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_ccw.stl</uri></mesh></geometry>
+          <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
+        </visual>
+        <visual name="rotor_1_bell">
+          <pose>0 0 -0.040 0 0 0</pose>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+        </visual>
+      </link>
+      <joint name="rotor_1_joint" type="revolute">
+        <parent>chassis</parent><child>rotor_1</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <link name="rotor_2">
+        <gravity>0</gravity>
+        <self_collide>false</self_collide>
+        <pose>0.2175 0.2175 0.075 0 0 0</pose>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
+        <visual name="rotor_2_prop">
+          <pose>-0.027 -0.183 -0.020 0 0 0</pose>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
+          <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
+        </visual>
+        <visual name="rotor_2_bell">
+          <pose>0 0 -0.040 0 0 0</pose>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+        </visual>
+      </link>
+      <joint name="rotor_2_joint" type="revolute">
+        <parent>chassis</parent><child>rotor_2</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <link name="rotor_3">
+        <gravity>0</gravity>
+        <self_collide>false</self_collide>
+        <pose>-0.2175 -0.2175 0.075 0 0 0</pose>
+        <inertial><mass>0.0001</mass><inertia><ixx>1e-7</ixx><iyy>1e-7</iyy><izz>2e-7</izz></inertia></inertial>
+        <visual name="rotor_3_prop">
+          <pose>-0.027 -0.183 -0.020 0 0 0</pose>
+          <geometry><mesh><scale>1.05 1.05 1.05</scale><uri>model://x500_base/meshes/1345_prop_cw.stl</uri></mesh></geometry>
+          <material><ambient>0.12 0.14 0.16 1</ambient><diffuse>0.20 0.22 0.26 1</diffuse></material>
+        </visual>
+        <visual name="rotor_3_bell">
+          <pose>0 0 -0.040 0 0 0</pose>
+          <geometry><mesh><scale>1.25 1.25 1.25</scale><uri>model://x500_base/meshes/5010Bell.dae</uri></mesh></geometry>
+        </visual>
+      </link>
+      <joint name="rotor_3_joint" type="revolute">
+        <parent>chassis</parent><child>rotor_3</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <!-- Spin All 4 Rotors in Opposing Pairs -->
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>rotor_0_joint</joint_name><initial_velocity>32.0</initial_velocity>
+      </plugin>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>rotor_1_joint</joint_name><initial_velocity>32.0</initial_velocity>
+      </plugin>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>rotor_2_joint</joint_name><initial_velocity>-32.0</initial_velocity>
+      </plugin>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>rotor_3_joint</joint_name><initial_velocity>-32.0</initial_velocity>
+      </plugin>
+
+      <!-- Kinematic VelocityControl (No Dynamic Tipping Torque, Accepts /drone/cmd_vel) -->
+      <plugin
+        filename="gz-sim-velocity-control-system"
+        name="gz::sim::systems::VelocityControl">
+        <link_name>chassis</link_name>
+        <topic>/drone/cmd_vel</topic>
+        <initial_linear>1.35 0 0</initial_linear>
+        <initial_angular>0 0 0.28</initial_angular>
+      </plugin>
+
+      <!-- Odometry Publisher for Synthetic Rotor-RPM Acoustic Proxy -->
+      <plugin
+        filename="gz-sim-odometry-publisher-system"
+        name="gz::sim::systems::OdometryPublisher">
+        <odom_topic>/drone/odom</odom_topic>
+        <odom_frame>world</odom_frame>
+        <robot_base_frame>chassis</robot_base_frame>
+        <dimensions>3</dimensions>
+      </plugin>
+    </model>
+  </world>
+</sdf>

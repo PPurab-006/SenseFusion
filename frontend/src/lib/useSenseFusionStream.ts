@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchScenarios,
   fetchStreamHistory,
+  getWsBaseUrl,
   sendStreamControl,
-  WS_BASE_URL,
 } from "./api";
 import type {
   DECFInferenceResult,
@@ -30,6 +30,24 @@ const DEFAULT_STREAM_STATE: StreamState = {
   fps_actual: 0,
   live_calibrated: false,
   live_calibration_progress: 0,
+  active_source: "replay_sim",
+  source_label: "REPLAY SIM",
+  active_model_domain: "STREET_HAZARD",
+  modality_origins: {
+    vision: "SIMULATED STREAM",
+    audio: "SIMULATED STREAM",
+    vibration_imu: "SIMULATED STREAM",
+    proximity_env: "SIMULATED STREAM",
+  },
+  class_names: [
+    "SAFE_CLEAR",
+    "APPROACHING_VEHICLE",
+    "CROWD_CONGESTION",
+    "OBSTACLE_IMPACT_RISK",
+    "EMERGENCY_SIREN_HAZARD",
+  ],
+  coverage_floor_pct: 88.6,
+  coverage_nominal_pct: 90.0,
 };
 
 export interface UseSenseFusionStreamResult {
@@ -116,7 +134,7 @@ export function useSenseFusionStream(): UseSenseFusionStreamResult {
     const connect = () => {
       if (unmountedRef.current) return;
       try {
-        const ws = new WebSocket(WS_BASE_URL);
+        const ws = new WebSocket(getWsBaseUrl());
         wsRef.current = ws;
 
         ws.onopen = () => {
